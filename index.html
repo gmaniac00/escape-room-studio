@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape Room Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<style>
+/* ================= DESIGN TOKENS ================= */
+:root {
+  --paper: #F7F6F2; --card: #FFFFFF; --stone: #EFECE6; --ink: #18181B;
+  --muted: #71717A; --line: #E4E2DD; --edge: #D6D3CD; --amber: #D97706;
+  --again: #DC2626; --again-bg: #FEF2F2; --hard: #D97706; --hard-bg: #FFFBEB;
+  --good: #059669; --good-bg: #ECFDF5; --easy: #2563EB; --easy-bg: #EFF6FF;
+  --ui: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  --read: "Newsreader", Lora, Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --radius: 16px; --radius-sm: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--ui); font-size: 15px; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+[hidden] { display: none !important; }
+svg.lucide { width: 18px; height: 18px; flex: none; }
+
+/* ================= BUTTONS & INPUTS ================= */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card);
+  color: var(--ink); font: 600 14px var(--ui); cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--stone); }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn-primary:hover { background: #27272A; }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn-ghost:hover { color: var(--ink); }
+.btn-sm { height: 32px; padding: 0 10px; font-size: 13px; }
+.btn-danger { color: var(--again); }
+.btn-danger:hover { background: var(--again-bg); }
+.icon-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 1px solid transparent;
+  border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; padding: 0; }
+.icon-btn:hover { background: var(--stone); color: var(--ink); }
+.icon-btn svg.lucide { width: 16px; height: 16px; }
+
+input[type=text], input:not([type]), textarea, select {
+  width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: #fff; color: var(--ink); font: 400 14px var(--ui); }
+textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--amber); outline-offset: 0; border-color: var(--amber); }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field > label { font: 600 13px var(--ui); }
+.field small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.field small.warn { color: var(--again); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin-bottom: 14px; cursor: pointer; line-height: 1.4; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ink); flex: none; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* ================= TOP BAR ================= */
+.topbar { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.brand svg.lucide { width: 20px; height: 20px; color: var(--amber); }
+.title-input { border: 1px solid transparent !important; font: 600 17px var(--ui) !important; max-width: 420px; background: transparent !important; }
+.title-input:hover { border-color: var(--line) !important; }
+.title-input:focus { background: #fff !important; }
+.actions { display: flex; gap: 8px; align-items: center; }
+#saveStatus { font-size: 12px; margin-right: 6px; white-space: nowrap; }
+
+/* ================= LAYOUT ================= */
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr) 360px; height: calc(100vh - 64px); }
+.scenes-col { border-right: 1px solid var(--line); padding: 16px 14px; overflow-y: auto; }
+.inspector-col { border-left: 1px solid var(--line); background: var(--card); overflow-y: auto; display: flex; flex-direction: column; }
+.col-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.col-head h2, .panel h3 { font: 600 14px var(--ui); margin: 0; }
+.label-caps { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+/* Scene list */
+.scene-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.scene-item { position: relative; display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center;
+  padding: 8px; border: 1px solid var(--line); border-bottom: 2px solid var(--edge); border-radius: 12px;
+  background: var(--card); cursor: pointer; }
+.scene-item:hover { background: #FCFBF9; }
+.scene-item.active { border-color: var(--ink); border-bottom-color: var(--ink); }
+.scene-thumb { width: 56px; height: 40px; border-radius: 6px; background: var(--stone) center/cover no-repeat; border: 1px solid var(--line); }
+.scene-meta { min-width: 0; }
+.scene-meta strong { display: block; font: 600 13px var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene-meta span { font: 400 11px var(--mono); color: var(--muted); }
+.scene-tools { display: flex; flex-direction: column; }
+.scene-tools .icon-btn { width: 26px; height: 24px; }
+.start-tag { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--amber); }
+
+/* Editor */
+.editor-col { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; }
+.editor-bar { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.editor-bar input { max-width: 260px; }
+.editor-bar .grow { flex: 1; }
+.stage-wrap { position: relative; padding: 20px; display: grid; place-items: center; min-height: 0; overflow: hidden; }
+.stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
+  background: var(--stone); touch-action: none; cursor: crosshair; user-select: none; }
+.stage img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+#hsLayer { position: absolute; inset: 0; }
+.hs { position: absolute; border: 2px solid var(--amber); border-radius: 6px; background: rgba(217,119,6,.14); cursor: move; }
+.hs.t-item { border-color: var(--good); background: rgba(5,150,105,.14); }
+.hs.t-scene { border-color: var(--easy); background: rgba(37,99,235,.14); }
+.hs.gated { border-style: dashed; }
+.hs.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.hs-tag { position: absolute; left: -2px; top: -2px; transform: translateY(-100%); max-width: 220px; padding: 2px 6px;
+  font: 500 11px var(--mono); color: #fff; background: var(--amber); border-radius: 5px 5px 5px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.hs.t-item .hs-tag { background: var(--good); }
+.hs.t-scene .hs-tag { background: var(--easy); }
+.hs.low .hs-tag { transform: none; top: 2px; left: 2px; border-radius: 4px; }
+.hs-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; background: #fff;
+  border: 2px solid var(--ink); border-radius: 4px; cursor: nwse-resize; }
+.empty-stage { text-align: center; max-width: 420px; padding: 48px 32px; border: 1px dashed var(--edge); border-radius: var(--radius); background: var(--card); }
+.empty-stage svg.lucide { width: 28px; height: 28px; color: var(--muted); }
+.empty-stage h2 { font: 500 24px var(--read); margin: 10px 0 8px; }
+.empty-stage p { color: var(--muted); margin: 0 0 20px; line-height: 1.5; }
+.stage-wrap.dragover .empty-stage, .stage-wrap.dragover .stage { outline: 2px dashed var(--amber); outline-offset: 4px; }
+
+/* Inspector tabs */
+.tabs { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--card); z-index: 2; }
+.tab { border: 0; background: transparent; padding: 10px 12px; font: 600 13px var(--ui); color: var(--muted); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 6px; align-items: center; }
+.tab[aria-selected=true] { color: var(--ink); border-bottom-color: var(--amber); }
+.tab .count { font: 500 11px var(--mono); background: var(--stone); padding: 1px 6px; border-radius: 999px; color: var(--ink); }
+.panel { padding: 18px 18px 32px; }
+.panel-empty { text-align: center; color: var(--muted); padding: 28px 12px; line-height: 1.5; }
+.panel-empty svg.lucide { width: 24px; height: 24px; }
+.hs-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.hs-list button { width: 100%; text-align: left; display: flex; gap: 8px; align-items: center; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; font: 500 13px var(--ui); color: var(--ink); }
+.hs-list button:hover { background: var(--stone); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex: none; }
+.dot.t-item { background: var(--good); } .dot.t-scene { background: var(--easy); }
+.thumb-row { display: flex; gap: 10px; align-items: center; }
+.thumb-row img { width: 88px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.type-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.type-pick button { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 10px 6px; cursor: pointer;
+  display: grid; justify-items: center; gap: 4px; font: 600 12px var(--ui); color: var(--ink); }
+.type-pick button[aria-pressed=true] { border-color: var(--ink); background: var(--stone); }
+.divider { height: 1px; background: var(--line); margin: 18px 0; border: 0; }
+
+/* Lock editor cards */
+.lock-ed { position: relative; border: 1px solid var(--line); border-bottom: 2px solid var(--edge); border-radius: 12px; padding: 18px 14px 4px; margin-bottom: 14px; background: #fff; }
+.lock-ed::before { content: ""; position: absolute; top: -1px; left: 16px; width: 40px; height: 4px; border-radius: 0 0 3px 3px; background: var(--tab, var(--amber)); }
+.lock-ed.final { --tab: var(--ink); }
+.lock-ed .lock-title { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.lock-ed .lock-title input { font-weight: 600; }
+.seq-ed { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); align-items: center; }
+.tok { min-width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font: 600 16px var(--ui); background: #fff; border: 1px solid var(--line); }
+.pad { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pad button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font: 600 16px var(--ui); color: var(--ink); }
+.pad button.sw { border: 2px solid rgba(0,0,0,.12); }
+.pad button:hover { border-color: var(--ink); }
+
+/* ================= MODALS ================= */
+.modal { position: fixed; inset: 0; background: rgba(24,24,27,.45); display: grid; place-items: center; padding: 24px; z-index: 50; }
+.modal-box { background: var(--card); border: 1px solid var(--line); border-bottom: 2px solid var(--edge); border-radius: var(--radius);
+  width: min(720px, 100%); max-height: calc(100vh - 48px); overflow: auto; padding: 24px; }
+.modal-box.wide { width: min(1200px, 100%); padding: 16px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.modal-head h2 { font: 500 24px var(--read); margin: 0; }
+.modal-box ol { padding-left: 20px; line-height: 1.6; }
+.modal-box ol li { margin-bottom: 8px; }
+.export-code { width: 100%; height: 140px; font: 400 12px var(--mono); background: var(--paper); }
+.notes { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+.notes li { padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.4; }
+.notes li.err { background: var(--again-bg); color: var(--again); }
+.notes li.warn { background: var(--hard-bg); color: #92400E; }
+.notes li.ok { background: var(--good-bg); color: var(--good); }
+.stat-row { display: flex; gap: 28px; margin: 4px 0 16px; }
+.stat-row dt { font-size: 12px; color: var(--muted); }
+.stat-row dd { margin: 4px 0 0; font: 500 18px var(--mono); }
+.preview-frame { width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); display: block; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 60; }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 190px minmax(0,1fr) 320px; }
+  .actions .btn .lbl { display: none; }
+}
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .scenes-col, .inspector-col { border: 0; border-top: 1px solid var(--line); }
+  .stage-wrap { height: 60vh; }
+  .topbar { height: auto; flex-wrap: wrap; padding: 10px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= TOP BAR ================= -->
+<header class="topbar">
+  <div class="brand">
+    <i data-lucide="key-round"></i>
+    <input id="gameTitle" class="title-input" type="text" placeholder="Untitled escape room" aria-label="Escape room title">
+  </div>
+  <div class="actions">
+    <span id="saveStatus" class="muted"></span>
+    <button class="btn btn-ghost" id="helpBtn"><i data-lucide="circle-help"></i><span class="lbl">How it works</span></button>
+    <button class="btn" id="openBtn"><i data-lucide="folder-open"></i><span class="lbl">Open</span></button>
+    <button class="btn" id="saveBtn"><i data-lucide="save"></i><span class="lbl">Save project</span></button>
+    <button class="btn" id="previewBtn"><i data-lucide="play"></i><span class="lbl">Preview</span></button>
+    <button class="btn btn-primary" id="exportBtn"><i data-lucide="code"></i>Export for Google Sites</button>
+  </div>
+</header>
+
+<!-- ================= MAIN LAYOUT ================= -->
+<main class="layout">
+  <!-- Scenes (left) -->
+  <aside class="scenes-col">
+    <div class="col-head">
+      <h2>Scenes</h2>
+      <button class="btn btn-sm" id="addSceneBtn"><i data-lucide="plus"></i>Add</button>
+    </div>
+    <ol id="sceneList" class="scene-list"></ol>
+    <p class="muted small" style="line-height:1.5">Players start in the first scene. Use a “door” hotspot to move between scenes.</p>
+  </aside>
+
+  <!-- Picture editor (center) -->
+  <section class="editor-col">
+    <div class="editor-bar" id="editorBar" hidden>
+      <input id="sceneName" type="text" aria-label="Scene name" placeholder="Scene name">
+      <button class="btn btn-sm" id="replaceImgBtn"><i data-lucide="image"></i>Replace picture</button>
+      <span class="grow"></span>
+      <span class="muted small">Drag on the picture to draw a hotspot</span>
+    </div>
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage" hidden>
+        <img id="stageImg" alt="">
+        <div id="hsLayer"></div>
+      </div>
+      <div class="empty-stage" id="emptyStage">
+        <i data-lucide="image-plus"></i>
+        <h2>Start with a picture</h2>
+        <p>Upload a photo or drawing of your room. Large pictures are shrunk automatically so the game loads fast.</p>
+        <button class="btn btn-primary" id="emptyUploadBtn"><i data-lucide="upload"></i>Upload picture</button>
+        <p class="small" style="margin:14px 0 0">or drop an image here</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Inspector (right) -->
+  <aside class="inspector-col">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="hotspot" aria-selected="true">Hotspot</button>
+      <button class="tab" role="tab" data-tab="locks" aria-selected="false">Locks <span class="count mono" id="lockCount">0</span></button>
+      <button class="tab" role="tab" data-tab="game" aria-selected="false">Game</button>
+    </div>
+    <div class="panel" id="tab-hotspot"></div>
+    <div class="panel" id="tab-locks" hidden></div>
+    <div class="panel" id="tab-game" hidden></div>
+  </aside>
+</main>
+
+<!-- Hidden file pickers -->
+<input type="file" id="sceneFile" accept="image/*" hidden>
+<input type="file" id="clueFile" accept="image/*" hidden>
+<input type="file" id="openFile" accept=".json,application/json" hidden>
+
+<script>
+/* =========================================================
+   ESCAPE ROOM BUILDER
+   Sections:
+   1. Shared helpers (also copied into the exported game)
+   2. Exported game (player) code + styles
+   3. Builder state, saving and loading
+   4. Scenes list
+   5. Picture editor (drawing hotspots)
+   6. Inspector: Hotspot / Locks / Game tabs
+   7. Preview, export, help
+   ========================================================= */
+
+/* ---------- 1. SHARED HELPERS ---------- */
+
+// SHA-256, written out so it works anywhere (no secure-context needed).
+function sha256(str) {
+  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+  var K = [], H = [], n = 2;
+  while (K.length < 64) {
+    var prime = true;
+    for (var d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+    if (prime) {
+      if (H.length < 8) H.push((Math.pow(n, 1 / 2) * 4294967296) | 0);
+      K.push((Math.pow(n, 1 / 3) * 4294967296) | 0);
+    }
+    n++;
+  }
+  var bytes = new TextEncoder().encode(str), l = bytes.length;
+  var total = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(total);
+  m.set(bytes); m[l] = 0x80;
+  var dv = new DataView(m.buffer), bits = l * 8;
+  dv.setUint32(total - 4, bits >>> 0);
+  dv.setUint32(total - 8, Math.floor(bits / 4294967296));
+  var w = new Uint32Array(64);
+  for (var i = 0; i < total; i += 64) {
+    for (var t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4);
+    for (t = 16; t < 64; t++) {
+      var s0 = rr(w[t - 15], 7) ^ rr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+      var s1 = rr(w[t - 2], 17) ^ rr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], dd = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (t = 0; t < 64; t++) {
+      var t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + w[t]) | 0;
+      var t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (dd + t1) | 0; dd = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H = [(H[0] + a) | 0, (H[1] + b) | 0, (H[2] + c) | 0, (H[3] + dd) | 0, (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
+  }
+  return H.map(function (x) { return (x >>> 0).toString(16).padStart(8, '0'); }).join('');
+}
+
+// Makes answers forgiving: ignores capitals and spaces.
+function normAnswer(type, a) {
+  a = String(a || '').toUpperCase();
+  if (type === 'direction' || type === 'color') return a.split(/[\s,]+/).filter(Boolean).join(' ');
+  return a.replace(/\s+/g, '');
+}
+
+/* ---------- 2. EXPORTED GAME (PLAYER) ---------- */
+
+const PLAYER_CSS = `
+:root{--paper:#F7F6F2;--card:#FFFFFF;--stone:#EFECE6;--ink:#18181B;--muted:#71717A;--line:#E4E2DD;--edge:#D6D3CD;--amber:#D97706;
+--again:#DC2626;--again-bg:#FEF2F2;--good:#059669;--good-bg:#ECFDF5;
+--ui:"Plus Jakarta Sans",Inter,system-ui,sans-serif;--read:"Newsreader",Lora,Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:15px var(--ui);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}.small{font-size:13px}
+svg{flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 14px var(--ui);cursor:pointer}
+.btn:hover{background:var(--stone)}
+.btn-primary{background:var(--ink);border-color:var(--ink);color:#fff}.btn-primary:hover{background:#27272A}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--muted)}.btn-ghost:hover{color:var(--ink)}
+.btn-sm{height:34px;padding:0 10px;font-size:13px}
+.center{min-height:100vh;display:grid;place-items:center;padding:24px}
+.card{background:var(--card);border:1px solid var(--line);border-bottom:2px solid var(--edge);border-radius:16px}
+.intro{max-width:560px;width:100%;padding:36px 32px;text-align:center}
+.eyebrow{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font:500 clamp(26px,4vw,36px)/1.2 var(--read);margin:10px 0 12px}
+.lead{font:400 18px/1.6 var(--read);margin:0 0 24px;white-space:pre-wrap}
+.done-ic{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;background:var(--good-bg);color:var(--good)}
+.stats{display:flex;justify-content:center;gap:28px;margin:0 0 22px}.stats dt{font-size:12px;color:var(--muted)}.stats dd{margin:4px 0 0;font:500 20px var(--mono)}
+.game{display:flex;height:100vh}
+.scene-area{flex:1 1 auto;min-width:0;padding:14px;display:flex;align-items:center;justify-content:center}
+.stage{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--stone)}
+.stage img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.hs{position:absolute;background:transparent;border:0;padding:0;margin:0;cursor:pointer;border-radius:6px}
+.hs.outlined{border:2px dashed rgba(217,119,6,.9);background:rgba(255,255,255,.08)}
+.side{flex:0 0 clamp(260px,30%,380px);background:var(--card);border-left:1px solid var(--line);overflow-y:auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:20px}
+.side-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.side-head h2{font:600 16px/1.3 var(--ui);margin:0}
+.clock{font:500 13px var(--mono);color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.label{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.rooms{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:500 13px var(--ui);color:var(--ink);cursor:pointer}
+.chip[aria-current=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.lock{position:relative;border:1px solid var(--line);border-bottom:2px solid var(--edge);border-radius:12px;padding:16px 14px 14px;background:var(--card);margin-bottom:12px}
+.lock::before{content:"";position:absolute;top:-1px;left:16px;width:40px;height:4px;border-radius:0 0 3px 3px;background:var(--amber)}
+.lock.open{background:var(--good-bg);border-color:#BFE3D3;border-bottom-color:#A7D7C1}.lock.open::before{background:var(--good)}
+.lock-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.lock-head .name{font:600 14px var(--ui);flex:1}
+.lock.open .lock-head{margin-bottom:6px;color:var(--good)}.lock.open .lock-head .name{color:var(--ink)}
+.tag{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:999px;background:var(--stone);color:var(--ink)}
+.lock-input{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:500 18px var(--ui);background:#fff;color:var(--ink);letter-spacing:.04em}
+.lock-input.mono{font-family:var(--mono);letter-spacing:.3em}
+.lock-input:focus{outline:2px solid var(--amber);outline-offset:0;border-color:var(--amber)}
+.seq{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);align-items:center}
+.slot{width:30px;height:30px;border-radius:7px;border:1px dashed var(--edge);display:grid;place-items:center;font:600 17px var(--ui);background:#fff}
+.slot.filled{border:1px solid var(--line)}
+.dpad{display:grid;grid-template-columns:repeat(3,44px);gap:6px;justify-content:center;margin:10px 0 2px}
+.dpad .arrow:nth-child(1){grid-column:2;grid-row:1}.dpad .arrow:nth-child(2){grid-column:1;grid-row:2}.dpad .arrow:nth-child(3){grid-column:2;grid-row:2}.dpad .arrow:nth-child(4){grid-column:3;grid-row:2}
+.arrow{height:44px;border:1px solid var(--line);border-bottom-width:2px;border-radius:10px;background:#fff;font:600 20px var(--ui);color:var(--ink);cursor:pointer}
+.arrow:hover{background:var(--stone)}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 2px}
+.sw{height:38px;border-radius:10px;border:2px solid rgba(0,0,0,.14);cursor:pointer}
+.sw:hover{border-color:var(--ink)}
+.lock-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.lock-row .btn-primary{flex:1}
+.lock-msg{margin:8px 0 0;font-size:13px;min-height:0}
+.lock-msg.bad{color:var(--again);font-weight:600}
+.hint{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#FFFBEB;color:#78350F;font:400 15px/1.5 var(--read);white-space:pre-wrap}
+.solved-msg{margin:0;font:400 16px/1.55 var(--read);white-space:pre-wrap}
+.bag{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bag button{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:500 14px var(--ui);color:var(--ink)}
+.bag button:hover{background:var(--stone)}
+.bag img{width:34px;height:34px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.bag .ph{width:34px;height:34px;border-radius:6px;background:var(--stone);display:grid;place-items:center;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(24,24,27,.5);display:grid;place-items:center;padding:16px;z-index:20}
+.modal-box{background:var(--card);border:1px solid var(--line);border-bottom:2px solid var(--edge);border-radius:16px;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.modal-head h2{font:500 24px/1.25 var(--read);margin:0}
+.icon-btn{width:34px;height:34px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:0;flex:none}
+.icon-btn:hover{background:var(--stone)}
+.clue-img{display:block;max-width:100%;max-height:55vh;margin:0 auto 14px;border-radius:10px;border:1px solid var(--line)}
+.clue-text{margin:0 0 6px;font:400 19px/1.6 var(--read);white-space:pre-wrap}
+.video{position:relative;aspect-ratio:16/9;margin-top:12px;border-radius:10px;overflow:hidden;background:#000}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw;text-align:center}
+.empty{color:var(--muted);font-size:13px;line-height:1.5;margin:0}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.shake{animation:shake .35s ease-in-out}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+@media (max-width:719px){.game{flex-direction:column;height:auto}.side{flex:none;border-left:0;border-top:1px solid var(--line)}}
+`;
+
+// Everything below runs inside the exported game, not in the builder.
+function playerMain(D) {
+  var doc = document, app = doc.getElementById('app');
+  var P = {
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    unlock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+    bag: '<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+    bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    door: '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>',
+    undo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
+  };
+  function ic(n, size) { var s = size || 18; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>'; }
+  function h(tag, attrs, kids) {
+    var e = doc.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    (kids || []).forEach(function (c) { if (c == null || c === false) return; e.appendChild(typeof c === 'string' ? doc.createTextNode(c) : c); });
+    return e;
+  }
+  var COLORS = { RED: '#DC2626', ORANGE: '#EA580C', YELLOW: '#EAB308', GREEN: '#16A34A', BLUE: '#2563EB', PURPLE: '#7C3AED', BLACK: '#18181B', WHITE: '#FFFFFF' };
+  var ARROWS = { UP: '\u2191', DOWN: '\u2193', LEFT: '\u2190', RIGHT: '\u2192' };
+  var S;
+
+  function reset() { S = { scene: D.scenes.length ? D.scenes[0].id : null, visited: [], solved: {}, inv: [], start: 0, timer: null, entries: {}, hints: {} }; }
+  function sceneById(id) { for (var i = 0; i < D.scenes.length; i++) if (D.scenes[i].id === id) return D.scenes[i]; return null; }
+  function hotspotById(id) { for (var i = 0; i < D.scenes.length; i++) for (var j = 0; j < D.scenes[i].hotspots.length; j++) if (D.scenes[i].hotspots[j].id === id) return D.scenes[i].hotspots[j]; return null; }
+  function isOpen(req) { return !req || !!S.solved[req]; }
+  function fmt(ms) { var s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function stopTimer() { if (S && S.timer) { clearInterval(S.timer); S.timer = null; } }
+  function tick() { var c = doc.getElementById('clockVal'); if (c) c.textContent = fmt(Date.now() - S.start); }
+
+  /* Intro screen */
+  function intro() {
+    if (S) stopTimer();
+    reset(); closeModal();
+    var oldT = doc.querySelector('.toast'); if (oldT) oldT.remove();
+    app.innerHTML = '';
+    if (!D.scenes.length) { app.appendChild(h('section', { class: 'center' }, [h('p', { class: 'muted', text: 'This escape room has no scenes yet.' })])); return; }
+    app.appendChild(h('section', { class: 'center' }, [h('div', { class: 'card intro' }, [
+      h('p', { class: 'eyebrow', text: 'Escape room' }),
+      h('h1', { text: D.title || 'Escape room' }),
+      D.intro ? h('p', { class: 'lead', text: D.intro }) : null,
+      h('button', { class: 'btn btn-primary', onclick: start }, ['Start'])
+    ])]));
+  }
+  function start() { S.start = Date.now(); if (D.showTimer) S.timer = setInterval(tick, 1000); go(S.scene); }
+  function go(id) { if (!sceneById(id)) return; S.scene = id; if (S.visited.indexOf(id) < 0) S.visited.push(id); render(); }
+
+  /* Main game screen */
+  function render() {
+    var sc = sceneById(S.scene);
+    var openModal = doc.querySelector('.modal');
+    app.innerHTML = '';
+    var stage = h('div', { class: 'stage' }, [h('img', { src: sc.img, alt: sc.name || 'Scene', draggable: 'false' })]);
+    sc.hotspots.forEach(function (hs) {
+      if (!isOpen(hs.requires)) return;
+      var b = h('button', { class: 'hs' + (D.showOutlines ? ' outlined' : ''), type: 'button', 'aria-label': hs.label || 'Look closer', onclick: function () { openHotspot(hs); } });
+      b.style.left = hs.x + '%'; b.style.top = hs.y + '%'; b.style.width = hs.w + '%'; b.style.height = hs.h + '%';
+      stage.appendChild(b);
+    });
+
+    var side = h('aside', { class: 'side' });
+    side.appendChild(h('div', { class: 'side-head' }, [
+      h('h2', { text: D.title || 'Escape room' }),
+      D.showTimer ? h('span', { class: 'clock', html: ic('clock', 14) + '<span id="clockVal">' + fmt(Date.now() - S.start) + '</span>' }) : null
+    ]));
+
+    if (D.scenes.length > 1 && S.visited.length > 1) {
+      var rooms = h('div', { class: 'rooms' });
+      S.visited.forEach(function (id) {
+        var s = sceneById(id);
+        rooms.appendChild(h('button', { class: 'chip', type: 'button', 'aria-current': id === S.scene ? 'true' : 'false', text: s.name || 'Room', onclick: function () { go(id); } }));
+      });
+      side.appendChild(h('section', null, [h('p', { class: 'label', html: ic('door', 14) + 'Rooms' }), rooms]));
+    }
+
+    var locks = D.locks.filter(function (l) { return isOpen(l.requires); });
+    var lockSec = h('section', null, [h('p', { class: 'label', html: ic('lock', 14) + 'Locks' })]);
+    if (!locks.length) lockSec.appendChild(h('p', { class: 'empty', text: 'No locks yet. Keep exploring.' }));
+    locks.forEach(function (l) { lockSec.appendChild(lockCard(l)); });
+    side.appendChild(lockSec);
+
+    var bagSec = h('section', null, [h('p', { class: 'label', html: ic('bag', 14) + 'Backpack' })]);
+    if (!S.inv.length) bagSec.appendChild(h('p', { class: 'empty', text: 'Empty. Click around the room to find things.' }));
+    else {
+      var ul = h('ul', { class: 'bag' });
+      S.inv.forEach(function (id) {
+        var it = hotspotById(id); if (!it) return;
+        ul.appendChild(h('li', null, [h('button', { type: 'button', onclick: function () { showItem(it, true); } }, [
+          it.img ? h('img', { src: it.img, alt: '' }) : h('span', { class: 'ph', html: ic('bag', 16) }),
+          it.label || 'Item'
+        ])]));
+      });
+      bagSec.appendChild(ul);
+    }
+    side.appendChild(bagSec);
+
+    app.appendChild(h('div', { class: 'game' }, [h('div', { class: 'scene-area' }, [stage]), side]));
+    var im = stage.querySelector('img');
+    fit();
+    if (!im.complete) im.addEventListener('load', fit);
+    if (openModal) doc.body.appendChild(openModal);
+  }
+
+  // Keeps the picture as large as possible without stretching it.
+  function fit() {
+    var area = app.querySelector('.scene-area'), st = app.querySelector('.stage');
+    if (!area || !st) return;
+    var sc = sceneById(S.scene), r = sc.w / sc.h, cs = getComputedStyle(area);
+    var W = area.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var w = W, hh = W / r;
+    if (window.innerWidth >= 720) {
+      var H = area.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (hh > H) { hh = H; w = H * r; }
+    }
+    st.style.width = Math.floor(w) + 'px'; st.style.height = Math.floor(hh) + 'px';
+  }
+  window.addEventListener('resize', fit);
+
+  /* Locks */
+  function lockCard(l) {
+    var solved = !!S.solved[l.id];
+    var card = h('div', { class: 'lock' + (solved ? ' open' : '') });
+    card.appendChild(h('div', { class: 'lock-head' }, [
+      h('span', { html: ic(solved ? 'unlock' : 'lock') }),
+      h('span', { class: 'name', text: l.name || 'Lock' }),
+      l.final ? h('span', { class: 'tag', text: 'Exit' }) : null
+    ]));
+    if (solved) { card.appendChild(l.solvedMsg ? h('p', { class: 'solved-msg', text: l.solvedMsg }) : h('p', { class: 'muted small', style: 'margin:0', text: 'Unlocked' })); return card; }
+
+    var msg = h('p', { class: 'lock-msg', 'aria-live': 'polite' });
+    var getEntry, clearEntry = null;
+    if (l.type === 'number' || l.type === 'word') {
+      var inp = h('input', {
+        class: 'lock-input' + (l.type === 'number' ? ' mono' : ''), type: 'text', autocomplete: 'off', spellcheck: 'false',
+        inputmode: l.type === 'number' ? 'numeric' : 'text', 'aria-label': 'Answer for ' + (l.name || 'lock'),
+        placeholder: l.type === 'number' ? (l.len ? Array(l.len + 1).join('\u2022') : 'Code') : 'Type the word'
+      });
+      if (l.type === 'number' && l.len) inp.maxLength = l.len;
+      inp.value = S.entries[l.id] || '';
+      inp.addEventListener('input', function () { S.entries[l.id] = inp.value; });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryIt(); });
+      card.appendChild(inp);
+      getEntry = function () { return inp.value; };
+    } else {
+      if (!S.entries[l.id]) S.entries[l.id] = [];
+      var seq = S.entries[l.id];
+      var disp = h('div', { class: 'seq', 'aria-live': 'polite' });
+      var draw = function () {
+        disp.innerHTML = '';
+        var n = Math.max(l.len || 0, seq.length);
+        for (var i = 0; i < n; i++) {
+          var t = seq[i], slot = h('span', { class: 'slot' + (t ? ' filled' : '') });
+          if (t) {
+            if (l.type === 'color') { slot.style.background = COLORS[t]; slot.setAttribute('aria-label', t.toLowerCase()); slot.title = t.toLowerCase(); }
+            else slot.textContent = ARROWS[t];
+          }
+          disp.appendChild(slot);
+        }
+        if (!n) disp.appendChild(h('span', { class: 'muted small', text: l.type === 'color' ? 'Tap the colors in order' : 'Tap the arrows in order' }));
+      };
+      draw();
+      card.appendChild(disp);
+      var keys = l.type === 'color' ? Object.keys(COLORS) : ['UP', 'LEFT', 'DOWN', 'RIGHT'];
+      var pad = h('div', { class: l.type === 'color' ? 'swatches' : 'dpad' });
+      keys.forEach(function (k) {
+        var b = h('button', { class: l.type === 'color' ? 'sw' : 'arrow', type: 'button', 'aria-label': k.toLowerCase(), title: k.toLowerCase(),
+          onclick: function () { if (l.len && seq.length >= l.len) return; seq.push(k); msg.textContent = ''; draw(); } });
+        if (l.type === 'color') b.style.background = COLORS[k]; else b.textContent = ARROWS[k];
+        pad.appendChild(b);
+      });
+      card.appendChild(pad);
+      getEntry = function () { return seq.join(' '); };
+      clearEntry = function () { seq.length = 0; draw(); };
+    }
+
+    var hintP = l.hint ? h('p', { class: 'hint', text: l.hint }) : null;
+    if (hintP && !S.hints[l.id]) hintP.hidden = true;
+    var row = h('div', { class: 'lock-row' }, [
+      h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: tryIt }, ['Unlock']),
+      clearEntry ? h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': 'Clear', html: ic('undo', 16) + 'Clear', onclick: function () { clearEntry(); msg.textContent = ''; } }) : null,
+      hintP ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', html: ic('bulb', 16) + 'Hint', onclick: function () { S.hints[l.id] = true; hintP.hidden = false; } }) : null
+    ]);
+    card.appendChild(row);
+    card.appendChild(msg);
+    if (hintP) card.appendChild(hintP);
+
+    function tryIt() {
+      var n = normAnswer(l.type, getEntry());
+      if (!n) { msg.className = 'lock-msg'; msg.textContent = 'Enter an answer first.'; return; }
+      if (sha256(D.salt + '|' + l.id + '|' + n) === l.hash) { S.solved[l.id] = true; solvedNow(l); }
+      else {
+        msg.className = 'lock-msg bad'; msg.textContent = 'Not quite. Try again.';
+        card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+        if (clearEntry) clearEntry();
+      }
+    }
+    return card;
+  }
+
+  function solvedNow(l) {
+    if (l.final) { win(); return; }
+    var opensSomething = D.locks.some(function (x) { return x.requires === l.id; }) ||
+      D.scenes.some(function (s) { return s.hotspots.some(function (x) { return x.requires === l.id; }); });
+    render();
+    toast('Unlocked: ' + (l.name || 'lock') + (opensSomething ? '. Something new appeared.' : ''));
+  }
+
+  function win() {
+    var time = Date.now() - S.start;
+    stopTimer(); closeModal();
+    app.innerHTML = '';
+    app.appendChild(h('section', { class: 'center' }, [h('div', { class: 'card intro' }, [
+      h('span', { class: 'done-ic', html: ic('check', 22) }),
+      h('h1', { text: D.winTitle || 'You escaped!' }),
+      D.winMessage ? h('p', { class: 'lead', text: D.winMessage }) : null,
+      D.showTimer ? h('dl', { class: 'stats' }, [h('div', null, [h('dt', { text: 'Time' }), h('dd', { text: fmt(time) })])]) : null,
+      h('button', { class: 'btn', onclick: intro }, ['Play again'])
+    ])]));
+  }
+
+  /* Clicking a hotspot */
+  function openHotspot(hs) {
+    if (hs.type === 'scene') { if (hs.target && sceneById(hs.target)) go(hs.target); return; }
+    if (hs.type === 'item') {
+      var had = S.inv.indexOf(hs.id) >= 0;
+      if (!had) { S.inv.push(hs.id); render(); }
+      showItem(hs, had);
+      return;
+    }
+    modal({ title: hs.label, text: hs.text, img: hs.img, video: hs.video });
+  }
+  function showItem(it, had) { modal({ title: had ? (it.label || 'Item') : 'You found: ' + (it.label || 'something'), text: it.text, img: it.img, note: had ? null : 'Added to your backpack.' }); }
+
+  function modal(o) {
+    closeModal();
+    var last = doc.activeElement;
+    var closeBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', html: ic('x'), onclick: closeModal });
+    var box = h('div', { class: 'modal-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title || 'Clue' }, [
+      h('div', { class: 'modal-head' }, [h('h2', { text: o.title || '' }), closeBtn]),
+      o.note ? h('p', { class: 'muted small', style: 'margin:-4px 0 12px', html: ic('bag', 14) + ' ' + o.note }) : null,
+      o.img ? h('img', { class: 'clue-img', src: o.img, alt: o.title || 'Clue picture' }) : null,
+      o.text ? h('p', { class: 'clue-text', text: o.text }) : null,
+      o.video ? h('div', { class: 'video' }, [h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + o.video + '?rel=0', title: o.title || 'Video', allow: 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen', allowfullscreen: true })]) : null,
+      (!o.img && !o.text && !o.video) ? h('p', { class: 'muted', text: 'Nothing else here.' }) : null
+    ]);
+    var ov = h('div', { class: 'modal' }, [box]);
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
+    ov._last = last;
+    doc.body.appendChild(ov);
+    closeBtn.focus();
+  }
+  function closeModal() {
+    var m = doc.querySelector('.modal'); if (!m) return;
+    var last = m._last; m.remove();
+    if (last && last.focus && doc.body.contains(last)) last.focus();
+  }
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  var toastT;
+  function toast(t) {
+    var old = doc.querySelector('.toast'); if (old) old.remove();
+    var el = h('div', { class: 'toast', role: 'status', text: t });
+    doc.body.appendChild(el);
+    clearTimeout(toastT); toastT = setTimeout(function () { el.remove(); }, 3200);
+  }
+
+  intro();
+}
+
+/* ---------- 3. BUILDER STATE, SAVING, LOADING ---------- */
+
+const STORE_KEY = 'escapeRoomBuilder.v1';
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TYPE_LABEL = { clue: 'Clue', item: 'Item', scene: 'Door' };
+const LOCK_LABEL = { number: 'Number code', word: 'Word', direction: 'Arrow directions', color: 'Color sequence' };
+const ARROWS = { UP: '\u2191', DOWN: '\u2193', LEFT: '\u2190', RIGHT: '\u2192' };
+const COLORS = { RED: '#DC2626', ORANGE: '#EA580C', YELLOW: '#EAB308', GREEN: '#16A34A', BLUE: '#2563EB', PURPLE: '#7C3AED', BLACK: '#18181B', WHITE: '#FFFFFF' };
+
+function newGame() {
+  return {
+    v: 1, salt: uid() + uid(), title: '',
+    intro: 'Explore the room and click anything that looks interesting. Use the clues you find to open the locks and escape.',
+    winTitle: 'You escaped!', winMessage: 'Great teamwork. Every lock is open.',
+    showTimer: true, showOutlines: false, scenes: [], locks: []
+  };
+}
+
+let game = newGame();
+let curSceneId = null;
+let selHsId = null;
+let currentTab = 'hotspot';
+
+function scene() { return game.scenes.find(s => s.id === curSceneId) || null; }
+function selHs() { const s = scene(); return s ? s.hotspots.find(h => h.id === selHsId) || null : null; }
+function lockName(id) { const l = game.locks.find(x => x.id === id); return l ? (l.name || 'Untitled lock') : ''; }
+
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(game)); setStatus('Autosaved in this browser'); }
+    catch (e) { setStatus('Too big to autosave. Use Save project.', true); }
+  }, 400);
+}
+function setStatus(t, warn) { const s = $('#saveStatus'); s.textContent = t; s.style.color = warn ? 'var(--again)' : ''; }
+
+function loadGame(g) {
+  if (!g || !Array.isArray(g.scenes) || !Array.isArray(g.locks)) throw new Error('That file is not an escape room project.');
+  game = Object.assign(newGame(), g);
+  curSceneId = game.scenes[0] ? game.scenes[0].id : null;
+  selHsId = null;
+  renderAll();
+}
+
+function slug() { return (game.title || 'escape-room').trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'escape-room'; }
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// Shrinks a picture and turns it into text that lives inside the file.
+function compressImage(file, maxW, q) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) return reject(new Error('Please choose an image file.'));
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Could not read that file.'));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => reject(new Error('Could not open that image.'));
+      im.onload = () => {
+        const s = Math.min(1, maxW / im.naturalWidth);
+        const w = Math.round(im.naturalWidth * s), h = Math.round(im.naturalHeight * s);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+        let d = c.toDataURL('image/webp', q);
+        if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', q);
+        resolve({ data: d, w, h });
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function toast(t) {
+  const old = document.querySelector('.toast'); if (old) old.remove();
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 3000);
+}
+function icons() { if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 1.5 } }); }
+
+function renderAll() {
+  $('#gameTitle').value = game.title;
+  renderScenes(); renderStage(); renderInspector();
+}
+
+/* ---------- 4. SCENES LIST ---------- */
+
+let pendingSceneAction = null; // 'add' or 'replace'
+
+function renderScenes() {
+  const ol = $('#sceneList');
+  ol.innerHTML = game.scenes.map((s, i) => `
+    <li class="scene-item${s.id === curSceneId ? ' active' : ''}" data-id="${s.id}" tabindex="0" role="button" aria-label="Open scene ${esc(s.name)}">
+      <span class="scene-thumb" style="background-image:url('${s.img}')"></span>
+      <span class="scene-meta">
+        <strong>${esc(s.name || 'Untitled scene')}</strong>
+        <span>${i === 0 ? '<span class="start-tag">Start</span> · ' : ''}${s.hotspots.length} hotspot${s.hotspots.length === 1 ? '' : 's'}</span>
+      </span>
+      <span class="scene-tools">
+        ${i > 0 ? `<button class="icon-btn" data-act="up" aria-label="Move scene up" title="Move up"><i data-lucide="arrow-up"></i></button>` : ''}
+        <button class="icon-btn" data-act="del" aria-label="Delete scene" title="Delete"><i data-lucide="trash-2"></i></button>
+      </span>
+    </li>`).join('') || '<li class="muted small">No scenes yet.</li>';
+  icons();
+}
+
+$('#sceneList').addEventListener('click', e => {
+  const li = e.target.closest('.scene-item'); if (!li) return;
+  const id = li.dataset.id, i = game.scenes.findIndex(s => s.id === id);
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'up') { [game.scenes[i - 1], game.scenes[i]] = [game.scenes[i], game.scenes[i - 1]]; save(); renderScenes(); return; }
+  if (act === 'del') {
+    const s = game.scenes[i];
+    askConfirm(`Delete “${s.name || 'this scene'}”?`, `Its picture and ${s.hotspots.length} hotspot${s.hotspots.length === 1 ? '' : 's'} will be removed.`, 'Delete scene').then(ok => {
+    if (!ok) return;
+    const i = game.scenes.findIndex(x => x.id === id); if (i < 0) return;
+    game.scenes.splice(i, 1);
+    game.scenes.forEach(sc => sc.hotspots.forEach(h => { if (h.target === id) h.target = ''; }));
+    if (curSceneId === id) { curSceneId = game.scenes[0]?.id || null; selHsId = null; }
+    save(); renderAll(); toast('Scene deleted');
+    });
+    return;
+  }
+  curSceneId = id; selHsId = null; renderAll();
+});
+$('#sceneList').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('scene-item')) { e.preventDefault(); e.target.click(); } });
+
+function pickSceneImage(action) { pendingSceneAction = action; $('#sceneFile').value = ''; $('#sceneFile').click(); }
+$('#addSceneBtn').onclick = () => pickSceneImage('add');
+$('#emptyUploadBtn').onclick = () => pickSceneImage(scene() ? 'replace' : 'add');
+$('#replaceImgBtn').onclick = () => pickSceneImage('replace');
+$('#sceneFile').onchange = e => { const f = e.target.files[0]; if (f) useSceneImage(f, pendingSceneAction); };
+
+async function useSceneImage(file, action) {
+  try {
+    const img = await compressImage(file, 1600, 0.78);
+    if (action === 'replace' && scene()) Object.assign(scene(), { img: img.data, w: img.w, h: img.h });
+    else {
+      const s = { id: uid(), name: 'Scene ' + (game.scenes.length + 1), img: img.data, w: img.w, h: img.h, hotspots: [] };
+      game.scenes.push(s); curSceneId = s.id; selHsId = null;
+    }
+    save(); renderAll();
+    toast(`Picture added (${Math.round(img.data.length * 0.75 / 1024)} KB)`);
+  } catch (err) { toast(err.message); }
+}
+
+// Drag-and-drop a picture onto the editor
+const wrapEl = $('#stageWrap');
+['dragenter', 'dragover'].forEach(ev => wrapEl.addEventListener(ev, e => { e.preventDefault(); wrapEl.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(ev => wrapEl.addEventListener(ev, e => { e.preventDefault(); wrapEl.classList.remove('dragover'); }));
+wrapEl.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) useSceneImage(f, scene() && !scene().img ? 'replace' : 'add'); });
+
+/* ---------- 5. PICTURE EDITOR (DRAWING HOTSPOTS) ---------- */
+
+const stageEl = $('#stage'), layerEl = $('#hsLayer');
+
+function renderStage() {
+  const s = scene();
+  $('#editorBar').hidden = !s;
+  $('#emptyStage').hidden = !!(s && s.img);
+  stageEl.hidden = !(s && s.img);
+  if (!s) return;
+  $('#sceneName').value = s.name;
+  if ($('#stageImg').getAttribute('src') !== s.img) $('#stageImg').src = s.img;
+  fitStage(); renderHotspots();
+}
+
+function fitStage() {
+  const s = scene(); if (!s || !s.img) return;
+  const W = wrapEl.clientWidth - 40, H = wrapEl.clientHeight - 40, r = s.w / s.h;
+  let w = W, h = W / r;
+  if (h > H) { h = H; w = H * r; }
+  stageEl.style.width = Math.max(50, Math.floor(w)) + 'px';
+  stageEl.style.height = Math.max(50, Math.floor(h)) + 'px';
+}
+new ResizeObserver(fitStage).observe(wrapEl);
+
+function renderHotspots() {
+  const s = scene(); if (!s) return;
+  layerEl.innerHTML = '';
+  s.hotspots.forEach((h, i) => {
+    const d = document.createElement('div');
+    d.className = `hs t-${h.type}${h.id === selHsId ? ' sel' : ''}${h.requires ? ' gated' : ''}${h.y < 6 ? ' low' : ''}`;
+    d.dataset.id = h.id;
+    Object.assign(d.style, { left: h.x + '%', top: h.y + '%', width: h.w + '%', height: h.h + '%' });
+    d.innerHTML = `<span class="hs-tag">${i + 1}. ${esc(h.label || TYPE_LABEL[h.type])}</span>${h.id === selHsId ? '<span class="hs-handle" title="Drag to resize"></span>' : ''}`;
+    layerEl.appendChild(d);
+  });
+}
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const r2 = v => Math.round(v * 100) / 100;
+let drag = null;
+
+function pct(e) {
+  const r = stageEl.getBoundingClientRect();
+  return { x: clamp((e.clientX - r.left) / r.width * 100, 0, 100), y: clamp((e.clientY - r.top) / r.height * 100, 0, 100) };
+}
+
+stageEl.addEventListener('pointerdown', e => {
+  const s = scene(); if (!s || e.button > 0) return;
+  e.preventDefault();
+  const p = pct(e);
+  const handle = e.target.closest('.hs-handle'), hsEl = e.target.closest('.hs');
+  stageEl.setPointerCapture(e.pointerId);
+  if (handle) {
+    const h = selHs(); drag = { mode: 'resize', h, sx: p.x, sy: p.y, ow: h.w, oh: h.h };
+  } else if (hsEl) {
+    selHsId = hsEl.dataset.id; const h = selHs();
+    drag = { mode: 'move', h, sx: p.x, sy: p.y, ox: h.x, oy: h.y };
+    renderHotspots(); showTab('hotspot');
+  } else {
+    const h = { id: uid(), x: p.x, y: p.y, w: 0, h: 0, label: '', type: 'clue', text: '', img: '', video: '', target: '', requires: '' };
+    s.hotspots.push(h); selHsId = h.id;
+    drag = { mode: 'draw', h, sx: p.x, sy: p.y };
+    renderHotspots();
+  }
+});
+stageEl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = pct(e), h = drag.h, dx = p.x - drag.sx, dy = p.y - drag.sy;
+  if (drag.mode === 'draw') {
+    h.x = Math.min(drag.sx, p.x); h.y = Math.min(drag.sy, p.y);
+    h.w = Math.abs(p.x - drag.sx); h.h = Math.abs(p.y - drag.sy);
+  } else if (drag.mode === 'move') {
+    h.x = clamp(drag.ox + dx, 0, 100 - h.w); h.y = clamp(drag.oy + dy, 0, 100 - h.h);
+  } else {
+    h.w = clamp(drag.ow + dx, 1, 100 - h.x); h.h = clamp(drag.oh + dy, 1, 100 - h.y);
+  }
+  const el = layerEl.querySelector(`[data-id="${h.id}"]`);
+  if (el) Object.assign(el.style, { left: h.x + '%', top: h.y + '%', width: h.w + '%', height: h.h + '%' });
+});
+function endDrag() {
+  if (!drag) return;
+  const s = scene(), h = drag.h;
+  if (drag.mode === 'draw' && (h.w < 1.5 || h.h < 1.5)) {
+    s.hotspots = s.hotspots.filter(x => x.id !== h.id); selHsId = null;   // a click, not a drag: deselect
+  } else {
+    ['x', 'y', 'w', 'h'].forEach(k => h[k] = r2(h[k]));
+    if (drag.mode === 'draw') setTimeout(() => $('#f-label')?.focus(), 0);
+  }
+  drag = null;
+  save(); renderHotspots(); renderScenes(); showTab('hotspot');
+}
+stageEl.addEventListener('pointerup', endDrag);
+stageEl.addEventListener('pointercancel', endDrag);
+
+// Keyboard: Delete removes, arrows nudge, Esc deselects
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select') || document.querySelector('.modal')) return;
+  const h = selHs(); if (!h) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteHotspot(); }
+  else if (e.key === 'Escape') { selHsId = null; renderHotspots(); renderInspector(); }
+  else if (e.key.startsWith('Arrow')) {
+    e.preventDefault(); const st = e.shiftKey ? 2 : 0.5;
+    if (e.key === 'ArrowLeft') h.x = clamp(h.x - st, 0, 100 - h.w);
+    if (e.key === 'ArrowRight') h.x = clamp(h.x + st, 0, 100 - h.w);
+    if (e.key === 'ArrowUp') h.y = clamp(h.y - st, 0, 100 - h.h);
+    if (e.key === 'ArrowDown') h.y = clamp(h.y + st, 0, 100 - h.h);
+    h.x = r2(h.x); h.y = r2(h.y); renderHotspots(); save();
+  }
+});
+
+function deleteHotspot() {
+  const s = scene(); if (!s) return;
+  s.hotspots = s.hotspots.filter(x => x.id !== selHsId); selHsId = null;
+  save(); renderHotspots(); renderScenes(); renderInspector();
+}
+
+$('#sceneName').addEventListener('input', e => { const s = scene(); if (s) { s.name = e.target.value; save(); renderScenes(); } });
+$('#gameTitle').addEventListener('input', e => { game.title = e.target.value; save(); if (currentTab === 'game') { const f = $('#g-title'); if (f) f.value = game.title; } });
+
+/* ---------- 6. INSPECTOR ---------- */
+
+function showTab(t) {
+  currentTab = t;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'));
+  ['hotspot', 'locks', 'game'].forEach(k => $('#tab-' + k).hidden = k !== t);
+  renderInspector();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+function renderInspector() {
+  $('#lockCount').textContent = game.locks.length;
+  if (currentTab === 'hotspot') renderHotspotTab();
+  if (currentTab === 'locks') renderLocksTab();
+  if (currentTab === 'game') renderGameTab();
+  icons();
+}
+
+// Connects inputs with data-k="field" to an object.
+function bindFields(root, obj, onChange) {
+  root.querySelectorAll('[data-k]').forEach(inp => {
+    const k = inp.dataset.k;
+    const ev = (inp.tagName === 'SELECT' || inp.type === 'checkbox') ? 'change' : 'input';
+    inp.addEventListener(ev, () => { obj[k] = inp.type === 'checkbox' ? inp.checked : inp.value; save(); onChange && onChange(k, inp); });
+  });
+}
+
+function lockOptions(selected, exceptId) {
+  return `<option value="">From the start</option>` + game.locks.filter(l => l.id !== exceptId)
+    .map(l => `<option value="${l.id}"${l.id === selected ? ' selected' : ''}>After “${esc(l.name || 'Untitled lock')}” is unlocked</option>`).join('');
+}
+
+function ytId(u) {
+  u = (u || '').trim(); if (!u) return '';
+  const m = u.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/);
+  if (m) return m[1];
+  return /^[\w-]{11}$/.test(u) ? u : '';
+}
+
+/* --- Hotspot tab --- */
+function renderHotspotTab() {
+  const p = $('#tab-hotspot'), s = scene(), h = selHs();
+  if (!h) {
+    p.innerHTML = `<div class="panel-empty"><i data-lucide="square-dashed-mouse-pointer"></i>
+      <p>${s && s.img ? 'Drag across the picture to draw a hotspot over anything students should click.' : 'Add a scene picture first, then draw hotspots on it.'}</p></div>
+      ${s && s.hotspots.length ? `<p class="label-caps">In this scene</p><ul class="hs-list">${s.hotspots.map((x, i) =>
+        `<li><button data-id="${x.id}"><span class="dot t-${x.type}"></span><span class="mono muted">${i + 1}</span>${esc(x.label || TYPE_LABEL[x.type])}${x.requires ? '<i data-lucide="lock" style="margin-left:auto;color:var(--muted)"></i>' : ''}</button></li>`).join('')}</ul>` : ''}`;
+    p.querySelectorAll('.hs-list button').forEach(b => b.onclick = () => { selHsId = b.dataset.id; renderHotspots(); renderInspector(); });
+    return;
+  }
+  const idx = s.hotspots.indexOf(h) + 1;
+  const otherScenes = game.scenes.filter(x => x.id !== s.id);
+  const vid = h.video && !ytId(h.video);
+  p.innerHTML = `
+    <div class="row-between" style="margin-bottom:14px">
+      <span class="label-caps">Hotspot ${idx} of ${s.hotspots.length}</span>
+      <button class="icon-btn" id="hsClose" aria-label="Done editing hotspot" title="Done (Esc)"><i data-lucide="x"></i></button>
+    </div>
+    <div class="field"><label>When students click it</label>
+      <div class="type-pick" role="group" aria-label="Hotspot type">
+        ${['clue', 'item', 'scene'].map(t => `<button type="button" data-type="${t}" aria-pressed="${h.type === t}"><i data-lucide="${{ clue: 'search', item: 'backpack', scene: 'door-open' }[t]}"></i>${{ clue: 'Show a clue', item: 'Pick up item', scene: 'Go to scene' }[t]}</button>`).join('')}
+      </div>
+    </div>
+    <div class="field"><label for="f-label">${h.type === 'item' ? 'Item name' : 'Name'}</label>
+      <input id="f-label" type="text" data-k="label" value="${esc(h.label)}" placeholder="${h.type === 'item' ? 'e.g. Brass key' : h.type === 'scene' ? 'e.g. Door to the kitchen' : 'e.g. Old bookshelf'}">
+      <small>${h.type === 'item' ? 'Shown in the backpack.' : h.type === 'scene' ? 'Read aloud by screen readers.' : 'Title of the clue popup.'}</small></div>
+    ${h.type === 'scene' ? `
+      <div class="field"><label for="f-target">Takes players to</label>
+        ${otherScenes.length ? `<select id="f-target" data-k="target"><option value="">Choose a scene…</option>${otherScenes.map(x => `<option value="${x.id}"${x.id === h.target ? ' selected' : ''}>${esc(x.name || 'Untitled scene')}</option>`).join('')}</select>`
+        : `<small>Add another scene first (Scenes → Add).</small>`}</div>` : `
+      <div class="field"><label for="f-text">${h.type === 'item' ? 'Description (optional)' : 'Clue text'}</label>
+        <textarea id="f-text" data-k="text" placeholder="${h.type === 'item' ? 'What students see when they pick it up' : 'What students read when they click here'}">${esc(h.text)}</textarea></div>
+      <div class="field"><label>Picture (optional)</label>
+        ${h.img ? `<div class="thumb-row"><img src="${h.img}" alt="Clue picture"><div style="display:grid;gap:6px"><button class="btn btn-sm" id="hsImgBtn"><i data-lucide="image"></i>Replace</button><button class="btn btn-sm btn-danger" id="hsImgDel">Remove</button></div></div>`
+        : `<button class="btn btn-sm" id="hsImgBtn" style="justify-self:start"><i data-lucide="image-plus"></i>Add a close-up picture</button>`}
+      </div>
+      ${h.type === 'clue' ? `<div class="field"><label for="f-video">YouTube video (optional)</label>
+        <input id="f-video" type="text" data-k="video" value="${esc(h.video)}" placeholder="Paste a YouTube link">
+        <small id="vidNote" class="${vid ? 'warn' : ''}">${vid ? 'That doesn’t look like a YouTube link.' : 'Plays as an embedded video, which works on the school network.'}</small></div>` : ''}`}
+    <hr class="divider">
+    <div class="field"><label for="f-req">Visible</label>
+      <select id="f-req" data-k="requires">${lockOptions(h.requires)}</select>
+      <small>Hide this hotspot until a lock is opened.</small></div>
+    <button class="btn btn-sm btn-danger" id="delHs"><i data-lucide="trash-2"></i>Delete hotspot</button>`;
+
+  bindFields(p, h, k => {
+    renderHotspots();
+    if (k === 'requires') renderScenes();
+    if (k === 'video') { const bad = h.video && !ytId(h.video), n = $('#vidNote'); n.className = bad ? 'warn' : ''; n.textContent = bad ? 'That doesn’t look like a YouTube link.' : 'Plays as an embedded video, which works on the school network.'; }
+  });
+  p.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { h.type = b.dataset.type; save(); renderHotspots(); renderInspector(); });
+  $('#hsClose').onclick = () => { selHsId = null; renderHotspots(); renderInspector(); };
+  $('#delHs').onclick = deleteHotspot;
+  const ib = $('#hsImgBtn'); if (ib) ib.onclick = () => { $('#clueFile').value = ''; $('#clueFile').click(); };
+  const idel = $('#hsImgDel'); if (idel) idel.onclick = () => { h.img = ''; save(); renderInspector(); };
+}
+$('#clueFile').onchange = async e => {
+  const f = e.target.files[0], h = selHs(); if (!f || !h) return;
+  try { const img = await compressImage(f, 1000, 0.8); h.img = img.data; save(); renderInspector(); }
+  catch (err) { toast(err.message); }
+};
+
+/* --- Locks tab --- */
+function tokensHtml(l) {
+  const t = normAnswer(l.type, l.answer).split(' ').filter(Boolean);
+  if (!t.length) return `<span class="muted small" style="padding:0 6px">Click below to set the answer</span>`;
+  return t.map(k => l.type === 'color' ? `<span class="tok" style="background:${COLORS[k] || '#fff'}" title="${k.toLowerCase()}"></span>` : `<span class="tok">${ARROWS[k] || '?'}</span>`).join('');
+}
+
+function renderLocksTab() {
+  const p = $('#tab-locks');
+  p.innerHTML = `
+    <div class="row-between" style="margin-bottom:16px">
+      <h3>Locks</h3>
+      <button class="btn btn-sm" id="addLock"><i data-lucide="plus"></i>Add lock</button>
+    </div>
+    ${!game.locks.length ? `<div class="panel-empty"><i data-lucide="lock"></i><p>Locks sit beside the picture. Students type or tap answers they figured out from your clues.</p></div>` : ''}
+    ${game.locks.map(l => `
+      <div class="lock-ed${l.final ? ' final' : ''}" data-id="${l.id}">
+        <div class="lock-title">
+          <input type="text" data-k="name" value="${esc(l.name)}" aria-label="Lock name" placeholder="Lock name">
+          <button class="icon-btn" data-act="del" aria-label="Delete lock" title="Delete lock"><i data-lucide="trash-2"></i></button>
+        </div>
+        <div class="field"><label>Type</label>
+          <select data-k="type">${Object.keys(LOCK_LABEL).map(t => `<option value="${t}"${t === l.type ? ' selected' : ''}>${LOCK_LABEL[t]}</option>`).join('')}</select></div>
+        <div class="field"><label>Answer</label>
+          ${l.type === 'number' || l.type === 'word'
+            ? `<input type="text" data-k="answer" class="mono" value="${esc(l.answer)}" placeholder="${l.type === 'number' ? 'e.g. 1984' : 'e.g. SNOWFLAKE'}" autocomplete="off">
+               <small>${l.type === 'number' ? 'Players see one slot per digit.' : 'Capital letters and spaces don’t matter.'}</small>`
+            : `<div class="seq-ed">${tokensHtml(l)}</div>
+               <div class="pad">${(l.type === 'color' ? Object.keys(COLORS) : ['UP', 'DOWN', 'LEFT', 'RIGHT']).map(k =>
+                  l.type === 'color' ? `<button type="button" class="sw" data-tok="${k}" style="background:${COLORS[k]}" aria-label="${k.toLowerCase()}" title="${k.toLowerCase()}"></button>`
+                  : `<button type="button" data-tok="${k}" aria-label="${k.toLowerCase()}">${ARROWS[k]}</button>`).join('')}
+                  <button type="button" class="btn btn-sm" data-act="clear" style="width:auto">Clear</button></div>`}
+          ${!normAnswer(l.type, l.answer) ? `<small class="warn">Needs an answer before you export.</small>` : ''}
+        </div>
+        <div class="field"><label>Hint (optional)</label><input type="text" data-k="hint" value="${esc(l.hint)}" placeholder="Shown only if players ask"></div>
+        <div class="field"><label>Message when it opens (optional)</label><textarea data-k="solvedMsg" placeholder="e.g. Inside the chest is a note: “Look under the rug.”">${esc(l.solvedMsg)}</textarea></div>
+        <div class="field"><label>Shows up</label><select data-k="requires">${lockOptions(l.requires, l.id)}</select></div>
+        <label class="check"><input type="checkbox" data-k="final"${l.final ? ' checked' : ''}> This lock is the way out. Opening it wins the game.</label>
+      </div>`).join('')}`;
+
+  $('#addLock').onclick = () => {
+    game.locks.push({ id: uid(), name: 'Lock ' + (game.locks.length + 1), type: 'number', answer: '', hint: '', solvedMsg: '', requires: '', final: game.locks.length === 0 });
+    save(); renderInspector();
+    const all = p.querySelectorAll('.lock-ed'); all[all.length - 1]?.scrollIntoView({ block: 'nearest' });
+  };
+  p.querySelectorAll('.lock-ed').forEach(card => {
+    const l = game.locks.find(x => x.id === card.dataset.id);
+    bindFields(card, l, k => {
+      if (k === 'type') { l.answer = ''; renderInspector(); }
+      if (k === 'final') renderInspector();
+      if (k === 'name' && selHs()) renderHotspots();
+    });
+    card.querySelector('[data-act="del"]').onclick = () => {
+      askConfirm(`Delete “${l.name || 'this lock'}”?`, 'Anything set to appear after this lock will show from the start instead.', 'Delete lock').then(ok => {
+        if (!ok) return;
+        game.locks = game.locks.filter(x => x.id !== l.id);
+        game.locks.forEach(x => { if (x.requires === l.id) x.requires = ''; });
+        game.scenes.forEach(s => s.hotspots.forEach(h => { if (h.requires === l.id) h.requires = ''; }));
+        save(); renderInspector(); renderHotspots();
+      });
+    };
+    card.querySelectorAll('[data-tok]').forEach(b => b.onclick = () => { l.answer = (normAnswer(l.type, l.answer) + ' ' + b.dataset.tok).trim(); save(); renderInspector(); });
+    const cl = card.querySelector('[data-act="clear"]'); if (cl) cl.onclick = () => { l.answer = ''; save(); renderInspector(); };
+  });
+}
+
+/* --- Game tab --- */
+function renderGameTab() {
+  const p = $('#tab-game');
+  p.innerHTML = `
+    <div class="field"><label for="g-title">Title</label><input id="g-title" type="text" data-k="title" value="${esc(game.title)}" placeholder="e.g. Escape the Yeti’s Cabin"></div>
+    <div class="field"><label for="g-intro">Start screen message</label><textarea id="g-intro" data-k="intro">${esc(game.intro)}</textarea></div>
+    <div class="field"><label for="g-wt">Win screen title</label><input id="g-wt" type="text" data-k="winTitle" value="${esc(game.winTitle)}"></div>
+    <div class="field"><label for="g-wm">Win screen message</label><textarea id="g-wm" data-k="winMessage">${esc(game.winMessage)}</textarea></div>
+    <label class="check"><input type="checkbox" data-k="showTimer"${game.showTimer ? ' checked' : ''}> Show a timer, and the finish time on the win screen</label>
+    <label class="check"><input type="checkbox" data-k="showOutlines"${game.showOutlines ? ' checked' : ''}> Outline the hotspots (easier, good for younger students)</label>
+    <hr class="divider">
+    <p class="label-caps">Start over</p>
+    <p class="muted small" style="line-height:1.5">Clears this escape room from the builder. Save project first if you want to keep it.</p>
+    <button class="btn btn-sm btn-danger" id="newGame"><i data-lucide="file-plus"></i>New escape room</button>`;
+  bindFields(p, game, k => { if (k === 'title') $('#gameTitle').value = game.title; });
+  $('#newGame').onclick = () => askConfirm('Start a new escape room?', 'This clears everything in the builder. Anything not saved to a project file will be lost.', 'Start over')
+    .then(ok => { if (ok) { game = newGame(); curSceneId = null; selHsId = null; save(); renderAll(); } });
+}
+
+/* ---------- 7. PREVIEW, EXPORT, HELP ---------- */
+
+function buildPlayerData() {
+  const salt = game.salt || (game.salt = uid() + uid());
+  return {
+    title: game.title, intro: game.intro, winTitle: game.winTitle, winMessage: game.winMessage,
+    showTimer: !!game.showTimer, showOutlines: !!game.showOutlines, salt,
+    scenes: game.scenes.filter(s => s.img).map(s => ({
+      id: s.id, name: s.name, img: s.img, w: s.w, h: s.h,
+      hotspots: s.hotspots.map(h => {
+        const o = { id: h.id, x: h.x, y: h.y, w: h.w, h: h.h, label: h.label, type: h.type };
+        if (h.type === 'scene') o.target = h.target;
+        else { if (h.text) o.text = h.text; if (h.img) o.img = h.img; if (h.type === 'clue' && ytId(h.video)) o.video = ytId(h.video); }
+        if (h.requires) o.requires = h.requires;
+        return o;
+      })
+    })),
+    locks: game.locks.map(l => {
+      const n = normAnswer(l.type, l.answer);
+      const o = { id: l.id, name: l.name, type: l.type, hash: sha256(salt + '|' + l.id + '|' + n) };
+      if (l.type === 'number') o.len = n.length;
+      if (l.type === 'direction' || l.type === 'color') o.len = n.split(' ').filter(Boolean).length;
+      if (l.hint) o.hint = l.hint; if (l.solvedMsg) o.solvedMsg = l.solvedMsg;
+      if (l.requires) o.requires = l.requires; if (l.final) o.final = true;
+      return o;
+    })
+  };
+}
+
+function buildHTML() {
+  const data = buildPlayerData();
+  const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    '<title>' + esc(data.title || 'Escape room') + '</title>\n' +
+    '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">\n' +
+    '<style>' + PLAYER_CSS + '</style>\n</head>\n<body>\n<div id="app"></div>\n<script>\n' +
+    sha256.toString() + '\n' + normAnswer.toString() + '\n(' + playerMain.toString() + ')(' + json + ');\n<\/script>\n</body>\n</html>\n';
+}
+
+function checkGame() {
+  const notes = [];
+  const scenes = game.scenes.filter(s => s.img);
+  if (!scenes.length) notes.push(['err', 'Add at least one scene picture.']);
+  game.locks.forEach(l => { if (!normAnswer(l.type, l.answer)) notes.push(['err', `“${l.name || 'Untitled lock'}” has no answer.`]); });
+  if (!game.locks.length) notes.push(['warn', 'There are no locks yet, so players can’t win.']);
+  else if (!game.locks.some(l => l.final)) notes.push(['warn', 'No lock is marked as the way out, so players can’t win. Check the box on one lock.']);
+  game.scenes.forEach(s => s.hotspots.forEach((h, i) => {
+    if (h.type === 'scene' && !h.target) notes.push(['warn', `Door hotspot ${i + 1} in “${s.name}” doesn’t lead anywhere.`]);
+    if (h.type === 'clue' && h.video && !ytId(h.video)) notes.push(['warn', `Hotspot ${i + 1} in “${s.name}” has a video link that isn’t YouTube. It will be left out.`]);
+  }));
+  // Locks hidden behind locks that can never show up
+  game.locks.forEach(l => { if (l.requires === l.id) notes.push(['warn', `“${l.name}” waits on itself and will never appear.`]); });
+  return notes;
+}
+
+function openModal(html, wide) {
+  closeModal();
+  const ov = document.createElement('div'); ov.className = 'modal';
+  ov.innerHTML = `<div class="modal-box${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) closeModal(); });
+  document.body.appendChild(ov); icons();
+  ov.querySelector('[data-close]')?.focus();
+  return ov;
+}
+function closeModal() { document.querySelector('.modal')?.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.modal')) closeModal(); });
+const closeBtn = `<button class="icon-btn" data-close aria-label="Close"><i data-lucide="x"></i></button>`;
+
+// In-page "Are you sure?" box (browser pop-ups are blocked in embedded pages).
+function askConfirm(title, body, okLabel) {
+  return new Promise(resolve => {
+    const ov = openModal(`
+      <div class="modal-head"><h2>${esc(title)}</h2></div>
+      <p class="muted" style="margin:0 0 20px;line-height:1.5">${esc(body)}</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" data-close>Cancel</button>
+        <button class="btn btn-primary" id="confirmOk">${esc(okLabel)}</button>
+      </div>`);
+    ov.querySelector('.modal-box').style.width = 'min(440px, 100%)';
+    let done = false;
+    const finish = v => { if (done) return; done = true; obs.disconnect(); resolve(v); };
+    const obs = new MutationObserver(() => { if (!document.body.contains(ov)) finish(false); });
+    obs.observe(document.body, { childList: true });
+    ov.querySelector('#confirmOk').onclick = () => { finish(true); closeModal(); };
+    ov.querySelector('[data-close]').focus();
+  });
+}
+
+$('#previewBtn').onclick = () => {
+  if (!game.scenes.some(s => s.img)) { toast('Add a scene picture first.'); return; }
+  const ov = openModal(`<div class="modal-head"><h2>Preview</h2><div class="row-between"><span class="muted small">This is exactly what students will see in Google Sites.</span>${closeBtn}</div></div><iframe class="preview-frame" title="Escape room preview"></iframe>`, true);
+  ov.querySelector('iframe').srcdoc = buildHTML();
+};
+
+$('#exportBtn').onclick = () => {
+  const notes = checkGame();
+  const errs = notes.filter(n => n[0] === 'err');
+  let html = '', kb = 0;
+  if (!errs.length) { html = buildHTML(); kb = Math.round(new Blob([html]).size / 1024); }
+  if (kb > 1500) notes.push(['warn', 'This is a large game. Google Sites may be slow to paste it. Try fewer or smaller pictures.']);
+  if (!notes.length) notes.push(['ok', 'Everything looks ready.']);
+  const ov = openModal(`
+    <div class="modal-head"><h2>Export for Google Sites</h2>${closeBtn}</div>
+    <ul class="notes">${notes.map(n => `<li class="${n[0]}">${esc(n[1])}</li>`).join('')}</ul>
+    ${errs.length ? '' : `
+    <dl class="stat-row">
+      <div><dt>Size</dt><dd>${kb} KB</dd></div>
+      <div><dt>Scenes</dt><dd>${game.scenes.filter(s => s.img).length}</dd></div>
+      <div><dt>Locks</dt><dd>${game.locks.length}</dd></div>
+    </dl>
+    <textarea class="export-code" readonly aria-label="Embed code">${esc(html)}</textarea>
+    <div class="row-between" style="margin:12px 0 18px;justify-content:flex-start">
+      <button class="btn btn-primary" id="copyCode"><i data-lucide="copy"></i>Copy code</button>
+      <button class="btn" id="dlHtml"><i data-lucide="download"></i>Download .html file</button>
+    </div>
+    <p class="label-caps">In Google Sites</p>
+    <ol>
+      <li>Open your site and click <strong>Insert → Embed</strong>.</li>
+      <li>Choose the <strong>Embed code</strong> tab, paste, click <strong>Next</strong>, then <strong>Insert</strong>.</li>
+      <li>Drag the box’s corner so it fills the page width and is tall enough to show the whole picture. A wide, short shape (about 16:9) works best.</li>
+      <li>Click <strong>Publish</strong>. Changes to the game mean exporting and pasting again.</li>
+    </ol>
+    <p class="muted small">Lock answers are scrambled in this code, so students can’t find them with Inspect. Clue text is still readable there.</p>`}`);
+  const copy = ov.querySelector('#copyCode');
+  if (copy) copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(html); }
+    catch (e) { const ta = ov.querySelector('.export-code'); ta.select(); document.execCommand('copy'); }
+    copy.innerHTML = '<i data-lucide="check"></i>Copied'; icons();
+  };
+  const dl = ov.querySelector('#dlHtml');
+  if (dl) dl.onclick = () => download(slug() + '.html', html, 'text/html');
+};
+
+$('#saveBtn').onclick = () => { download(slug() + '.escaperoom.json', JSON.stringify(game), 'application/json'); toast('Project file saved to your Downloads.'); };
+$('#openBtn').onclick = () => { $('#openFile').value = ''; $('#openFile').click(); };
+$('#openFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => { try { loadGame(JSON.parse(fr.result)); save(); toast('Project opened.'); } catch (err) { toast(err.message || 'Could not open that file.'); } };
+  fr.readAsText(f);
+};
+
+$('#helpBtn').onclick = () => openModal(`
+  <div class="modal-head"><h2>How it works</h2>${closeBtn}</div>
+  <ol>
+    <li><strong>Add a scene.</strong> Upload a picture of your room. Big photos are shrunk automatically. Add more scenes for more rooms.</li>
+    <li><strong>Draw hotspots.</strong> Drag a box over anything students should click. Each hotspot can show a clue (text, a close-up picture, a YouTube video), put an item in the backpack, or be a door to another scene. Drag a box to move it; drag its corner to resize. Arrow keys nudge, Delete removes.</li>
+    <li><strong>Add locks</strong> on the Locks tab: number code, word, arrow directions, or color sequence. Tick “the way out” on the final lock.</li>
+    <li><strong>Make players go in order</strong> (optional). Set a hotspot or lock to show up only after another lock is opened.</li>
+    <li><strong>Preview</strong> to play it yourself, then <strong>Export for Google Sites</strong> and paste the code into an Embed box.</li>
+    <li><strong>Save project</strong> to get a file you can reopen and edit later with Open. Your work also autosaves in this browser, but big projects may be too large for that.</li>
+  </ol>
+  <p class="muted small">Hotspot positions are stored as percentages, so they stay on target on Chromebooks, laptops and big screens.</p>`);
+
+/* ---------- START ---------- */
+try { const saved = localStorage.getItem(STORE_KEY); if (saved) loadGame(JSON.parse(saved)); else renderAll(); }
+catch (e) { renderAll(); }
+icons();
+</script>
+</body>
+</html>
