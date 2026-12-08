@@ -94,5 +94,5 @@ You can also click **Download .html file** to get a standalone game file that ca
 
 | File | What it is |
 | --- | --- |
-| `Escape_Room_Builder.html` | The builder (and the player it exports) |
+| `index.html` | The builder (and the player it exports) |
 | `README.md` | This file |
