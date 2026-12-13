@@ -202,6 +202,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--amber); out
   <div class="actions">
     <span id="saveStatus" class="muted"></span>
     <button class="btn btn-ghost" id="helpBtn"><i data-lucide="circle-help"></i><span class="lbl">How it works</span></button>
+    <button class="btn btn-ghost" id="newGameBtn" title="Start a new, empty escape room"><i data-lucide="file-plus"></i><span class="lbl">New escape room</span></button>
     <button class="btn" id="openBtn"><i data-lucide="folder-open"></i><span class="lbl">Open</span></button>
     <button class="btn" id="saveBtn"><i data-lucide="save"></i><span class="lbl">Save project</span></button>
     <button class="btn" id="previewBtn"><i data-lucide="play"></i><span class="lbl">Preview</span></button>
@@ -1141,19 +1142,18 @@ function renderGameTab() {
   const p = $('#tab-game');
   p.innerHTML = `
     <div class="field"><label for="g-title">Title</label><input id="g-title" type="text" data-k="title" value="${esc(game.title)}" placeholder="e.g. Escape the Yeti’s Cabin"></div>
-    <div class="field"><label for="g-intro">Start screen message</label><textarea id="g-intro" data-k="intro">${esc(game.intro)}</textarea></div>
+    <div class="field"><label for="g-intro">Start screen message</label><textarea id="g-intro" data-k="intro" style="min-height:140px" placeholder="Set the scene: the story, who the players are, and what they need to do to escape.">${esc(game.intro)}</textarea>
+      <small>Players read this before they click Start. Use it for the story and instructions. Press Enter to start a new paragraph.</small></div>
     <div class="field"><label for="g-wt">Win screen title</label><input id="g-wt" type="text" data-k="winTitle" value="${esc(game.winTitle)}"></div>
     <div class="field"><label for="g-wm">Win screen message</label><textarea id="g-wm" data-k="winMessage">${esc(game.winMessage)}</textarea></div>
     <label class="check"><input type="checkbox" data-k="showTimer"${game.showTimer ? ' checked' : ''}> Show a timer, and the finish time on the win screen</label>
-    <label class="check"><input type="checkbox" data-k="showOutlines"${game.showOutlines ? ' checked' : ''}> Outline the hotspots (easier, good for younger students)</label>
-    <hr class="divider">
-    <p class="label-caps">Start over</p>
-    <p class="muted small" style="line-height:1.5">Clears this escape room from the builder. Save project first if you want to keep it.</p>
-    <button class="btn btn-sm btn-danger" id="newGame"><i data-lucide="file-plus"></i>New escape room</button>`;
+    <label class="check"><input type="checkbox" data-k="showOutlines"${game.showOutlines ? ' checked' : ''}> Outline the hotspots (easier, good for younger students)</label>`;
   bindFields(p, game, k => { if (k === 'title') $('#gameTitle').value = game.title; });
-  $('#newGame').onclick = () => askConfirm('Start a new escape room?', 'This clears everything in the builder. Anything not saved to a project file will be lost.', 'Start over')
-    .then(ok => { if (ok) { game = newGame(); curSceneId = null; selHsId = null; save(); renderAll(); } });
 }
+
+// "New escape room" button in the top bar
+$('#newGameBtn').onclick = () => askConfirm('Start a new escape room?', 'This clears everything in the builder. Anything not saved to a project file will be lost.', 'Start over')
+  .then(ok => { if (ok) { game = newGame(); curSceneId = null; selHsId = null; save(); renderAll(); toast('New escape room started'); } });
 
 /* ---------- 7. PREVIEW, EXPORT, HELP ---------- */
 
@@ -1303,6 +1303,7 @@ $('#helpBtn').onclick = () => openModal(`
     <li><strong>Add a scene.</strong> Upload a picture of your room. Big photos are shrunk automatically. Add more scenes for more rooms.</li>
     <li><strong>Draw hotspots.</strong> Drag a box over anything students should click. Each hotspot can show a clue (text, a close-up picture, a YouTube video), put an item in the backpack, or be a door to another scene. Drag a box to move it; drag its corner to resize. Arrow keys nudge, Delete removes.</li>
     <li><strong>Add locks</strong> on the Locks tab: number code, word, arrow directions, or color sequence. Tick “the way out” on the final lock.</li>
+    <li><strong>Tell the story.</strong> Open the Game tab and write the <strong>Start screen message</strong>. Players read it before they click Start, so use it to set the scene: who they are, where they are, why they need to escape, and any instructions (for example, “Work with your group. Click objects in the room to find clues.”). Press Enter to start a new paragraph. The win screen title and message can wrap up the story too.</li>
     <li><strong>Make players go in order</strong> (optional). Set a hotspot or lock to show up only after another lock is opened.</li>
     <li><strong>Preview</strong> to play it yourself, then <strong>Export for Google Sites</strong> and paste the code into an Embed box.</li>
     <li><strong>Save project</strong> to get a file you can reopen and edit later with Open. Your work also autosaves in this browser, but big projects may be too large for that.</li>
