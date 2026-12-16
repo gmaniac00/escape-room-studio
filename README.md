@@ -1,4 +1,4 @@
-# Escape Room Studio
+# Escape Room Builder
 
 Build picture-based digital escape rooms in your browser and drop them straight into **Google Sites**. There's no account, no server and nothing to install. Upload a picture of a room, draw clickable hotspots, add locks, and export one block of code that you paste into a Sites embed box.
 
@@ -13,6 +13,7 @@ Made by a teacher for grades 5–8 classrooms, but it works for any age.
   - **Show a clue:** text, a close-up picture, and/or an embedded YouTube video
   - **Pick up an item:** it goes into the player's backpack
   - **Go to another scene:** a door between rooms
+- **Fractions:** click **Fraction** above a text box (clues, item descriptions, hints, lock messages, start and win messages) to insert a fraction or mixed number. You can also type one like `{3/4}` or `2{1/2}`. Players see it stacked, with the top number over the bottom number.
 - Hotspot positions are stored as percentages, so they stay on target on Chromebooks, laptops and large displays.
 
 **Locks**
@@ -49,6 +50,16 @@ You can also host it with GitHub Pages (Settings → Pages) and open the builder
 4. **Set the order** (optional) with the *Visible* / *Shows up* menus.
 5. **Customize the game** in the **Game** tab: title, start message, win message, timer and outlines.
 6. Click **Preview** to play it yourself.
+
+### Testing deep into a game
+
+You don't have to replay the whole game to test a later puzzle. At the top of the Preview window:
+
+- **Start in:** pick the scene to start in.
+- **Locks already open:** tick the locks that should already be solved. Ticking a lock also ticks the locks it waits on, and unticking one also unticks the locks that come after it, so the preview always matches a point students could really reach.
+- **From the beginning:** go back to a normal start.
+
+Your choices are remembered until you close the builder, so you can edit a clue, open Preview again, and land in the same spot. Test mode only affects your preview. The exported game always starts from the beginning.
 
 ### Keyboard shortcuts (builder)
 
@@ -94,5 +105,5 @@ You can also click **Download .html file** to get a standalone game file that ca
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The builder (and the player it exports) |
+| `Escape_Room_Builder.html` | The builder (and the player it exports) |
 | `README.md` | This file |
