@@ -114,6 +114,14 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--amber); out
 .hs.t-item .hs-tag { background: var(--good); }
 .hs.t-scene .hs-tag { background: var(--easy); }
 .hs.low .hs-tag { transform: none; top: 2px; left: 2px; border-radius: 4px; }
+.hs.unplaced { border-style: dashed; border-color: var(--again); background: rgba(220,38,38,.10); }
+.hs.unplaced .hs-tag { background: var(--again); }
+.need { display: block; margin-top: 2px; font: 500 11px var(--ui); color: var(--ink); }
+.need::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--amber); vertical-align: middle; }
+.place-note { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--hard-bg); border: 1px solid #FDE7B0; font-size: 13px; line-height: 1.5; }
+.place-note strong { display: block; font-weight: 600; }
+.place-note .btn { margin-top: 8px; }
+.hs-list .need { display: inline; margin: 0 0 0 auto; }
 .hs-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; background: #fff;
   border: 2px solid var(--ink); border-radius: 4px; cursor: nwse-resize; }
 .empty-stage { text-align: center; max-width: 420px; padding: 48px 32px; border: 1px dashed var(--edge); border-radius: var(--radius); background: var(--card); }
@@ -206,8 +214,17 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--amber); out
 .frac-preview p { margin: 0; font: 400 30px/1.4 var(--read); }
 .frac-preview p.muted { font: 400 13px var(--ui); }
 @media (max-width: 520px) { .frac-form { grid-template-columns: 1fr 1fr; } .frac-preview { grid-column: 1 / -1; } }
+/* Import from AI */
+.import-text { width: 100%; height: 240px; font: 400 12px/1.5 var(--mono); background: var(--paper); }
+.import-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.import-row .grow { flex: 1; }
+.import-err { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--again-bg); color: var(--again); font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.notes li.todo { background: var(--stone); color: var(--ink); }
+.prompt-box { width: 100%; height: 50vh; font: 400 12px/1.5 var(--mono); background: var(--paper); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 60; }
 
+/* Give the title room on laptop screens: hide the routine "Autosaved" note (warnings still show) */
+@media (max-width: 1440px) { #saveStatus:not(.warn) { display: none; } .brand { min-width: 180px; } }
 @media (max-width: 1100px) {
   .layout { grid-template-columns: 190px minmax(0,1fr) 320px; }
   .actions .btn .lbl { display: none; }
@@ -233,6 +250,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--amber); out
     <button class="btn btn-ghost" id="helpBtn"><i data-lucide="circle-help"></i><span class="lbl">How it works</span></button>
     <button class="btn btn-ghost" id="newGameBtn" title="Start a new, empty escape room"><i data-lucide="file-plus"></i><span class="lbl">New escape room</span></button>
     <button class="btn" id="openBtn"><i data-lucide="folder-open"></i><span class="lbl">Open</span></button>
+    <button class="btn" id="importBtn" title="Paste a game an AI wrote for you"><i data-lucide="sparkles"></i><span class="lbl">Import from AI</span></button>
     <button class="btn" id="saveBtn"><i data-lucide="save"></i><span class="lbl">Save project</span></button>
     <button class="btn" id="previewBtn"><i data-lucide="play"></i><span class="lbl">Preview</span></button>
     <button class="btn btn-primary" id="exportBtn"><i data-lucide="code"></i>Export for Google Sites</button>
@@ -266,8 +284,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--amber); out
       </div>
       <div class="empty-stage" id="emptyStage">
         <i data-lucide="image-plus"></i>
-        <h2>Start with a picture</h2>
-        <p>Upload a photo or drawing of your room. Large pictures are shrunk automatically so the game loads fast.</p>
+        <h2 id="emptyTitle">Start with a picture</h2>
+        <p id="emptyText">Upload a photo or drawing of your room. Large pictures are shrunk automatically so the game loads fast.</p>
         <button class="btn btn-primary" id="emptyUploadBtn"><i data-lucide="upload"></i>Upload picture</button>
         <p class="small" style="margin:14px 0 0">or drop an image here</p>
       </div>
@@ -291,6 +309,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--amber); out
 <input type="file" id="sceneFile" accept="image/*" hidden>
 <input type="file" id="clueFile" accept="image/*" hidden>
 <input type="file" id="openFile" accept=".json,application/json" hidden>
+<input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden>
 
 <script>
 /* =========================================================
@@ -791,7 +810,7 @@ function save() {
     catch (e) { setStatus('Too big to autosave. Use Save project.', true); }
   }, 400);
 }
-function setStatus(t, warn) { const s = $('#saveStatus'); s.textContent = t; s.style.color = warn ? 'var(--again)' : ''; }
+function setStatus(t, warn) { const s = $('#saveStatus'); s.textContent = t; s.style.color = warn ? 'var(--again)' : ''; s.classList.toggle('warn', !!warn); }
 
 function loadGame(g) {
   if (!g || !Array.isArray(g.scenes) || !Array.isArray(g.locks)) throw new Error('That file is not an escape room project.');
@@ -853,10 +872,12 @@ function renderScenes() {
   const ol = $('#sceneList');
   ol.innerHTML = game.scenes.map((s, i) => `
     <li class="scene-item${s.id === curSceneId ? ' active' : ''}" data-id="${s.id}" tabindex="0" role="button" aria-label="Open scene ${esc(s.name)}">
-      <span class="scene-thumb" style="background-image:url('${s.img}')"></span>
+      <span class="scene-thumb"${s.img ? ` style="background-image:url('${s.img}')"` : ''}></span>
       <span class="scene-meta">
         <strong>${esc(s.name || 'Untitled scene')}</strong>
         <span>${i === 0 ? '<span class="start-tag">Start</span> · ' : ''}${s.hotspots.length} hotspot${s.hotspots.length === 1 ? '' : 's'}</span>
+        ${!s.img ? '<span class="need">Needs picture</span>' : ''}
+        ${s.img && s.hotspots.some(h => h.unplaced) ? `<span class="need">${s.hotspots.filter(h => h.unplaced).length} to place</span>` : ''}
       </span>
       <span class="scene-tools">
         ${i > 0 ? `<button class="icon-btn" data-act="up" aria-label="Move scene up" title="Move up"><i data-lucide="arrow-up"></i></button>` : ''}
@@ -921,6 +942,12 @@ function renderStage() {
   $('#editorBar').hidden = !s;
   $('#emptyStage').hidden = !!(s && s.img);
   stageEl.hidden = !(s && s.img);
+  // Empty-state wording: a scene imported from AI is waiting for its picture
+  const waiting = s && !s.img;
+  $('#emptyTitle').textContent = waiting ? `Add the picture for “${s.name || 'this scene'}”` : 'Start with a picture';
+  $('#emptyText').textContent = waiting && s.hotspots.length
+    ? `${s.hotspots.length} hotspot${s.hotspots.length === 1 ? ' is' : 's are'} waiting. After you upload, drag each red box onto its object.`
+    : 'Upload a photo or drawing of your room. Large pictures are shrunk automatically so the game loads fast.';
   if (!s) return;
   $('#sceneName').value = s.name;
   if ($('#stageImg').getAttribute('src') !== s.img) $('#stageImg').src = s.img;
@@ -942,10 +969,10 @@ function renderHotspots() {
   layerEl.innerHTML = '';
   s.hotspots.forEach((h, i) => {
     const d = document.createElement('div');
-    d.className = `hs t-${h.type}${h.id === selHsId ? ' sel' : ''}${h.requires ? ' gated' : ''}${h.y < 6 ? ' low' : ''}`;
+    d.className = `hs t-${h.type}${h.id === selHsId ? ' sel' : ''}${h.requires ? ' gated' : ''}${h.y < 6 ? ' low' : ''}${h.unplaced ? ' unplaced' : ''}`;
     d.dataset.id = h.id;
     Object.assign(d.style, { left: h.x + '%', top: h.y + '%', width: h.w + '%', height: h.h + '%' });
-    d.innerHTML = `<span class="hs-tag">${i + 1}. ${esc(h.label || TYPE_LABEL[h.type])}</span>${h.id === selHsId ? '<span class="hs-handle" title="Drag to resize"></span>' : ''}`;
+    d.innerHTML = `<span class="hs-tag">${i + 1}. ${h.unplaced ? 'Place: ' : ''}${esc(h.label || TYPE_LABEL[h.type])}</span>${h.id === selHsId ? '<span class="hs-handle" title="Drag to resize"></span>' : ''}`;
     layerEl.appendChild(d);
   });
 }
@@ -1000,6 +1027,9 @@ function endDrag() {
   } else {
     ['x', 'y', 'w', 'h'].forEach(k => h[k] = r2(h[k]));
     if (drag.mode === 'draw') setTimeout(() => $('#f-label')?.focus(), 0);
+    // Moving or resizing an imported hotspot counts as placing it
+    const moved = drag.mode === 'move' ? (h.x !== r2(drag.ox) || h.y !== r2(drag.oy)) : drag.mode === 'resize' ? (h.w !== r2(drag.ow) || h.h !== r2(drag.oh)) : false;
+    if (moved) delete h.unplaced;
   }
   drag = null;
   save(); renderHotspots(); renderScenes(); showTab('hotspot');
@@ -1019,7 +1049,9 @@ document.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') h.x = clamp(h.x + st, 0, 100 - h.w);
     if (e.key === 'ArrowUp') h.y = clamp(h.y - st, 0, 100 - h.h);
     if (e.key === 'ArrowDown') h.y = clamp(h.y + st, 0, 100 - h.h);
-    h.x = r2(h.x); h.y = r2(h.y); renderHotspots(); save();
+    h.x = r2(h.x); h.y = r2(h.y);
+    if (h.unplaced) { delete h.unplaced; renderScenes(); renderInspector(); }
+    renderHotspots(); save();
   }
 });
 
@@ -1078,7 +1110,7 @@ function renderHotspotTab() {
     p.innerHTML = `<div class="panel-empty"><i data-lucide="square-dashed-mouse-pointer"></i>
       <p>${s && s.img ? 'Drag across the picture to draw a hotspot over anything students should click.' : 'Add a scene picture first, then draw hotspots on it.'}</p></div>
       ${s && s.hotspots.length ? `<p class="label-caps">In this scene</p><ul class="hs-list">${s.hotspots.map((x, i) =>
-        `<li><button data-id="${x.id}"><span class="dot t-${x.type}"></span><span class="mono muted">${i + 1}</span>${esc(x.label || TYPE_LABEL[x.type])}${x.requires ? '<i data-lucide="lock" style="margin-left:auto;color:var(--muted)"></i>' : ''}</button></li>`).join('')}</ul>` : ''}`;
+        `<li><button data-id="${x.id}"><span class="dot t-${x.type}"></span><span class="mono muted">${i + 1}</span>${esc(x.label || TYPE_LABEL[x.type])}${x.unplaced ? '<span class="need">to place</span>' : x.requires ? '<i data-lucide="lock" style="margin-left:auto;color:var(--muted)"></i>' : ''}</button></li>`).join('')}</ul>` : ''}`;
     p.querySelectorAll('.hs-list button').forEach(b => b.onclick = () => { selHsId = b.dataset.id; renderHotspots(); renderInspector(); });
     return;
   }
@@ -1090,6 +1122,12 @@ function renderHotspotTab() {
       <span class="label-caps">Hotspot ${idx} of ${s.hotspots.length}</span>
       <button class="icon-btn" id="hsClose" aria-label="Done editing hotspot" title="Done (Esc)"><i data-lucide="x"></i></button>
     </div>
+    ${h.unplaced || h.where ? `<div class="place-note">
+      ${h.unplaced ? '<strong>Needs placing</strong>' : ''}
+      ${h.where ? `Goes on: ${esc(h.where)}` : ''}
+      ${h.unplaced ? `<br>${s.img ? 'Drag the red box onto that object and drag its corner to resize.' : 'Upload this scene’s picture first.'}
+        ${s.img ? '<br><button class="btn btn-sm" id="hsPlaced"><i data-lucide="check"></i>It’s in the right spot</button>' : ''}` : ''}
+    </div>` : ''}
     <div class="field"><label>When students click it</label>
       <div class="type-pick" role="group" aria-label="Hotspot type">
         ${['clue', 'item', 'scene'].map(t => `<button type="button" data-type="${t}" aria-pressed="${h.type === t}"><i data-lucide="${{ clue: 'search', item: 'backpack', scene: 'door-open' }[t]}"></i>${{ clue: 'Show a clue', item: 'Pick up item', scene: 'Go to scene' }[t]}</button>`).join('')}
@@ -1125,6 +1163,7 @@ function renderHotspotTab() {
   });
   p.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { h.type = b.dataset.type; save(); renderHotspots(); renderInspector(); });
   $('#hsClose').onclick = () => { selHsId = null; renderHotspots(); renderInspector(); };
+  const placed = $('#hsPlaced'); if (placed) placed.onclick = () => { delete h.unplaced; save(); renderHotspots(); renderScenes(); renderInspector(); };
   $('#delHs').onclick = deleteHotspot;
   const ib = $('#hsImgBtn'); if (ib) ib.onclick = () => { $('#clueFile').value = ''; $('#clueFile').click(); };
   const idel = $('#hsImgDel'); if (idel) idel.onclick = () => { h.img = ''; save(); renderInspector(); };
@@ -1263,11 +1302,15 @@ function checkGame() {
   const notes = [];
   const scenes = game.scenes.filter(s => s.img);
   if (!scenes.length) notes.push(['err', 'Add at least one scene picture.']);
+  else if (!game.scenes[0].img) notes.push(['err', `The start scene “${game.scenes[0].name || 'Scene 1'}” needs a picture.`]);
+  game.scenes.slice(1).forEach(s => { if (!s.img) notes.push(['warn', `“${s.name || 'Untitled scene'}” has no picture yet, so it will be left out.`]); });
+  game.scenes.forEach(s => { const n = s.hotspots.filter(h => h.unplaced).length; if (s.img && n) notes.push(['warn', `${n} hotspot${n === 1 ? '' : 's'} in “${s.name}” still need${n === 1 ? 's' : ''} placing.`]); });
   game.locks.forEach(l => { if (!normAnswer(l.type, l.answer)) notes.push(['err', `“${l.name || 'Untitled lock'}” has no answer.`]); });
   if (!game.locks.length) notes.push(['warn', 'There are no locks yet, so players can’t win.']);
   else if (!game.locks.some(l => l.final)) notes.push(['warn', 'No lock is marked as the way out, so players can’t win. Check the box on one lock.']);
   game.scenes.forEach(s => s.hotspots.forEach((h, i) => {
     if (h.type === 'scene' && !h.target) notes.push(['warn', `Door hotspot ${i + 1} in “${s.name}” doesn’t lead anywhere.`]);
+    else if (h.type === 'scene' && !game.scenes.find(x => x.id === h.target)?.img) notes.push(['warn', `Door hotspot ${i + 1} in “${s.name}” leads to a scene with no picture yet.`]);
     if (h.type === 'clue' && h.video && !ytId(h.video)) notes.push(['warn', `Hotspot ${i + 1} in “${s.name}” has a video link that isn’t YouTube. It will be left out.`]);
   }));
   // Locks hidden behind locks that can never show up
@@ -1446,6 +1489,381 @@ $('#exportBtn').onclick = () => {
   if (dl) dl.onclick = () => download(slug() + '.html', html, 'text/html');
 };
 
+/* ---------- 8. IMPORT FROM AI ----------
+   A teacher pastes an AI's reply. We find the JSON in it, repair common slips,
+   turn the simple AI format into a builder project, and list what's left to do. */
+
+// The prompt teachers give the AI. "Copy the AI prompt" in the Import window copies this.
+const AI_PROMPT = `I'm a teacher using a tool called Escape Room Builder to make a digital escape room. Help me design a complete game, and give me a JSON block I can import into the builder.
+
+=== ABOUT MY GAME (fill in) ===
+Topic / unit: [e.g., 7th grade unit rates and proportions]
+Grade level: [e.g., 7]
+Learning goals or standards: [what students should practice or show]
+Content to use: [paste notes, vocabulary, a reading passage, problems, or "create it for me"]
+Story / theme: [e.g., "escape a snowed-in ski lodge," or "suggest one"]
+Number of scenes (rooms): [1–3 recommended]
+Number of locks: [e.g., 4–6]
+Time students have: [e.g., 30 minutes]
+Players: [individuals / pairs / small groups]
+Difficulty and reading level: [e.g., on grade level, short sentences]
+Lock types I want (optional): [number, word, arrows, colors, or "mix"]
+YouTube videos to include (optional): [paste links, or "none"]
+Anything else: [accommodations, things to avoid, etc.]
+
+=== HOW THE BUILDER WORKS (don't change) ===
+Design only with these features. Don't invent features the builder doesn't have.
+
+SCENES
+- Each scene is one picture (a room or setting) that I upload. Players start in the first scene.
+- Students click areas of the picture, so every clickable object must actually appear in the picture.
+
+HOTSPOTS (clickable boxes I place over objects in a scene picture). Each one is one of:
+- Clue: a popup with a title and text (and optionally a YouTube video).
+- Item: a named object that goes into the player's backpack, with optional description text. Items are just for reading. Players can't "use" an item on anything.
+- Door: moves the player to another scene.
+- Any hotspot can be hidden until one specific lock is opened.
+
+LOCKS (shown in a sidebar beside the picture). Each lock has a name, a type, an answer, an optional hint, an optional message shown when it opens, and an optional "shows up only after [one other lock] is opened."
+- Number code: digits only. Players can see how many digits.
+- Word: letters. Capitals and spaces are ignored, so a short phrase works.
+- Arrow directions: a sequence of UP, DOWN, LEFT, RIGHT. Players can see the length.
+- Color sequence: a sequence from RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, BLACK, WHITE. Players can see the length.
+- Exactly one lock is "the way out." Opening it wins the game.
+
+LIMITS
+- No multiple-choice, drag-and-drop, matching, audio, or branching paths. (Multiple choice can be turned into a code: e.g., the letters of four correct answers spell a word, or their numbers form a code.)
+- Each lock or hotspot can wait on only ONE lock.
+- Clue text can be read in the page source, so never put a lock's answer word for word in a clue. Students should have to work out every answer.
+- Only use YouTube links I gave you. Don't make up URLs.
+- Fractions: write them as {3/4}, and mixed numbers as 2{1/2}. Students see them stacked.
+
+=== WHAT I WANT BACK ===
+PART 1: Build notes for me (normal text)
+1. Overview: title, a one-paragraph story, and the puzzle path as a numbered flow (what students find → which lock it opens → what that reveals).
+2. Scene pictures: for each scene, its name, a description of the picture that lists every object that needs a hotspot, and a ready-to-use prompt for an AI image generator.
+3. Answer key: the full solution path with all work shown, so I can check it quickly.
+4. Self-check: confirm that every answer can be solved from the clues alone, all math is correct, no clue gives an answer away directly, every lock and hotspot that waits on a lock can actually be reached, and the game fits the time I gave.
+
+PART 2: Import file
+End your reply with ONE code block marked json that contains the whole game in exactly this format:
+
+\`\`\`json
+{
+  "title": "Escape the Ski Lodge",
+  "intro": "Start screen message: the story, who the players are, and what to do.\\n\\nA second paragraph with instructions.",
+  "winTitle": "You escaped!",
+  "winMessage": "A short ending to the story.",
+  "showTimer": true,
+  "showOutlines": false,
+  "scenes": [
+    {
+      "id": "lobby",
+      "name": "Lodge Lobby",
+      "hotspots": [
+        { "type": "clue", "name": "Recipe card", "text": "Add 2{3/4} cups of flour.", "where": "small card on the counter, left side", "hiddenUntil": null },
+        { "type": "item", "name": "Brass key", "text": "A key stamped with the number 7.", "where": "hanging on a hook by the window", "hiddenUntil": "lock-1" },
+        { "type": "door", "name": "Kitchen door", "goesTo": "kitchen", "where": "wooden door on the right wall", "hiddenUntil": "lock-1" }
+      ]
+    }
+  ],
+  "locks": [
+    { "id": "lock-1", "name": "Pantry padlock", "type": "number", "answer": "1984", "hint": "Add the numbers on the shelves.", "openMessage": "The pantry swings open.", "hiddenUntil": null, "wayOut": false }
+  ]
+}
+\`\`\`
+
+Rules for the JSON:
+- It must be valid JSON: straight double quotes, no comments, no trailing commas, and nothing inside the code block except the JSON.
+- Every "id" is short, lowercase, uses hyphens, and is unique. "hiddenUntil" must be the id of a lock in "locks", or null. "goesTo" must be the id of a scene.
+- Hotspot "type" is "clue", "item" or "door". Only clue hotspots can have a "video", and only with a link I gave you.
+- Lock "type" is "number", "word", "arrows" or "colors".
+  - number: the answer is digits only, written as a string (e.g. "0427").
+  - arrows: the answer uses only UP, DOWN, LEFT, RIGHT separated by spaces (e.g. "UP UP LEFT RIGHT").
+  - colors: the answer uses only RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, BLACK, WHITE separated by spaces.
+- Exactly one lock has "wayOut": true.
+- "where" says where the object is in that scene's picture, so I can place the hotspot. Every hotspot object must appear in that scene's picture description and image prompt.
+- Use \\n for line breaks inside text. Don't include pictures, image data, or positions.
+- The JSON must match the build notes exactly (same names, answers and order).
+- Make sure the JSON block is complete. Never cut it off; if the reply is getting long, shorten the build notes instead.
+
+If something in my details is missing or unclear, make a reasonable choice and tell me what you chose. Keep everything accurate and appropriate for my grade level.`;
+
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+
+// Finds the JSON in an AI reply and repairs the most common slips.
+function parseLooseJSON(raw) {
+  let t = String(raw || '').replace(/^\uFEFF/, '').trim();
+  if (!t) throw new Error('Paste the AI’s reply first.');
+  // Prefer a ```json code block; otherwise the biggest code block; otherwise the whole text
+  const blocks = [...t.matchAll(/```\s*([a-zA-Z]*)[^\n]*\n([\s\S]*?)```/g)].map(m => ({ lang: m[1].toLowerCase(), body: m[2] }));
+  const withJson = blocks.filter(b => b.body.includes('{'));
+  if (withJson.length) {
+    const pickFrom = withJson.some(b => b.lang === 'json') ? withJson.filter(b => b.lang === 'json') : withJson;
+    t = pickFrom.reduce((a, b) => b.body.length > a.body.length ? b : a).body;
+  } else if (/```/.test(t)) {
+    t = t.slice(t.indexOf('```')).replace(/^```\s*[a-zA-Z]*/, '');   // an unclosed block: the reply was cut off
+  }
+  const a = t.indexOf('{'), z = t.lastIndexOf('}');
+  if (a < 0) throw new Error('I couldn’t find any JSON in that text. Ask the AI to “send the import JSON in one code block.”');
+  t = z > a ? t.slice(a, z + 1) : t.slice(a);
+
+  const tries = [s => s,
+    s => fixStrings(s.replace(/^\s*\/\/.*$/gm, '')).replace(/,\s*([}\]])/g, '$1'),
+    s => fixStrings(s.replace(/^\s*\/\/.*$/gm, '').replace(/([{\[,:]\s*)[\u201C\u201D]/g, '$1"').replace(/[\u201C\u201D](\s*[:,}\]])/g, '"$1')).replace(/,\s*([}\]])/g, '$1')];
+  let firstErr;
+  for (const fix of tries) {
+    try { return JSON.parse(fix(t)); } catch (e) { firstErr = firstErr || e; }
+  }
+  // Explain the failure in plain words
+  const opens = (t.match(/[{\[]/g) || []).length, closes = (t.match(/[}\]]/g) || []).length;
+  if (opens > closes) throw new Error('The JSON looks cut off (it never finishes). Ask the AI: “Your JSON was cut off. Send only the complete import JSON in one code block.”');
+  const pos = +(String(firstErr.message).match(/position (\d+)/) || [])[1];
+  let where = '';
+  if (pos >= 0 && !isNaN(pos)) {
+    const line = t.slice(0, pos).split('\n').length;
+    where = ` near line ${line}:\n${t.split('\n')[line - 1].trim().slice(0, 120)}`;
+  }
+  throw new Error(`The JSON has a mistake${where}\n\nAsk the AI: “That JSON isn’t valid. Send the import JSON again in one code block.”`);
+}
+
+// Inside quoted strings, turn real line breaks and tabs into \n and \t (AIs often break lines inside text).
+function fixStrings(s) {
+  let out = '', inStr = false, esc = false;
+  for (const ch of s) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === '\\') { esc = true; out += ch; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') continue;
+      if (ch === '\t') { out += '\\t'; continue; }
+      out += ch;
+    } else { if (ch === '"') inStr = true; out += ch; }
+  }
+  return out;
+}
+
+// Turns the simple AI format into a builder project and lists what's left to do.
+function convertAIGame(obj) {
+  const todo = [], fixes = [];
+  const str = v => v == null ? '' : String(v).trim();
+  const key = v => str(v).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const pick = (o, ...ks) => { if (!o || typeof o !== 'object') return undefined; for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return undefined; };
+  const bool = (v, d) => v == null ? d : (v === true || v === 1 || /^(true|yes|y|1)$/i.test(String(v)));
+  const arr = v => Array.isArray(v) ? v : [];
+
+  // Some AIs wrap everything in {"game": {...}} or {"escapeRoom": {...}}
+  let root = obj;
+  for (const k of ['game', 'escapeRoom', 'escape_room', 'room', 'data']) if (root && !root.scenes && !root.locks && root[k] && typeof root[k] === 'object') root = root[k];
+
+  const g = newGame();
+  g.title = str(pick(root, 'title', 'name', 'gameTitle'));
+  const intro = pick(root, 'intro', 'startMessage', 'start_message', 'startScreen', 'story', 'introduction');
+  if (intro != null) g.intro = str(intro);
+  const wt = pick(root, 'winTitle', 'win_title', 'endTitle'); if (wt != null) g.winTitle = str(wt);
+  const wm = pick(root, 'winMessage', 'win_message', 'endMessage', 'ending'); if (wm != null) g.winMessage = str(wm);
+  g.showTimer = bool(pick(root, 'showTimer', 'timer'), true);
+  g.showOutlines = bool(pick(root, 'showOutlines', 'outlines', 'hotspotOutlines'), false);
+
+  // ---- Locks (first, so hotspots can point at them) ----
+  const lockMap = new Map(), lockReq = [];
+  const TYPE = { number: 'number', numbercode: 'number', code: 'number', digits: 'number', numeric: 'number', pin: 'number',
+    word: 'word', text: 'word', letters: 'word', phrase: 'word', password: 'word',
+    arrows: 'direction', arrow: 'direction', direction: 'direction', directions: 'direction', arrowdirections: 'direction',
+    colors: 'color', color: 'color', colours: 'color', colour: 'color', colorsequence: 'color', coloursequence: 'color' };
+  const DIRS = { UP: 'UP', U: 'UP', NORTH: 'UP', DOWN: 'DOWN', D: 'DOWN', SOUTH: 'DOWN', LEFT: 'LEFT', L: 'LEFT', WEST: 'LEFT', RIGHT: 'RIGHT', R: 'RIGHT', EAST: 'RIGHT' };
+  const COLS = { RED: 'RED', ORANGE: 'ORANGE', YELLOW: 'YELLOW', GREEN: 'GREEN', BLUE: 'BLUE', PURPLE: 'PURPLE', VIOLET: 'PURPLE', BLACK: 'BLACK', WHITE: 'WHITE' };
+
+  arr(pick(root, 'locks', 'puzzles')).forEach((L, i) => {
+    if (!L || typeof L !== 'object') return;
+    const id = uid(), name = str(pick(L, 'name', 'title', 'label')) || 'Lock ' + (i + 1);
+    const srcId = str(pick(L, 'id')) || 'lock-' + (i + 1);
+    lockMap.set(key(srcId), id); if (!lockMap.has(key(name))) lockMap.set(key(name), id);
+    let ans = pick(L, 'answer', 'code', 'solution');
+    ans = Array.isArray(ans) ? ans.join(' ') : str(ans);
+    let type = TYPE[key(pick(L, 'type', 'lockType'))];
+    if (!type) { type = /^\d+$/.test(ans.replace(/\s/g, '')) ? 'number' : 'word'; if (pick(L, 'type')) fixes.push(`“${name}” had an unknown lock type, so it became a ${type === 'number' ? 'number' : 'word'} lock.`); }
+
+    if (type === 'number' && ans && !/^\d+$/.test(ans.replace(/[\s,-]/g, ''))) {
+      type = 'word'; fixes.push(`“${name}” had letters in its number answer, so it became a word lock.`);
+    } else if (type === 'number') ans = ans.replace(/[\s,-]/g, '');
+
+    if ((type === 'direction' || type === 'color') && ans) {
+      let s = ans.toUpperCase();
+      if (type === 'direction') {
+        s = /[A-Z]/.test(s) ? s.replace(/[\u2190-\u2193\u2192]/g, ' ') : s.replace(/\u2191/g, ' UP ').replace(/\u2193/g, ' DOWN ').replace(/\u2190/g, ' LEFT ').replace(/\u2192/g, ' RIGHT ');
+        s = s.replace(/\bARROWS?\b/g, ' ');
+      }
+      const toks = s.split(/[\s,;|/>\-]+/).filter(Boolean), map = type === 'direction' ? DIRS : COLS;
+      const bad = toks.filter(t => !map[t]);
+      if (bad.length || !toks.length) { todo.push(`Set the answer for “${name}” on the Locks tab. “${ans}” isn’t a valid ${type === 'direction' ? 'arrow' : 'color'} answer.`); ans = ''; }
+      else ans = toks.map(t => map[t]).join(' ');
+    }
+    if (!ans) { if (!todo.some(t => t.includes(`“${name}”`))) todo.push(`Give “${name}” an answer on the Locks tab.`); }
+
+    const lock = { id, name, type, answer: ans, hint: str(pick(L, 'hint')), solvedMsg: str(pick(L, 'openMessage', 'solvedMessage', 'solvedMsg', 'message', 'unlockMessage', 'onOpen')),
+      requires: '', final: bool(pick(L, 'wayOut', 'final', 'isExit', 'exit', 'wayout', 'isFinal'), false) };
+    g.locks.push(lock);
+    lockReq.push([lock, pick(L, 'hiddenUntil', 'requires', 'showsAfter', 'after', 'unlockedBy', 'dependsOn')]);
+  });
+
+  const findLock = (ref, what) => {
+    if (ref == null || ref === '' || ref === false) return '';
+    const id = lockMap.get(key(ref));
+    if (!id) fixes.push(`${what} waited on “${str(ref)}”, which isn’t one of the locks, so it shows from the start.`);
+    return id || '';
+  };
+  lockReq.forEach(([l, ref]) => {
+    l.requires = findLock(ref, `“${l.name}”`);
+    if (l.requires === l.id) { l.requires = ''; fixes.push(`“${l.name}” waited on itself, so it shows from the start.`); }
+  });
+  // Break loops (A waits on B, B waits on A)
+  g.locks.forEach(l => {
+    const seen = new Set([l.id]); let cur = g.locks.find(x => x.id === l.requires);
+    while (cur) { if (seen.has(cur.id)) { fixes.push(`“${l.name}” was part of a loop of locks waiting on each other, so it now shows from the start.`); l.requires = ''; break; } seen.add(cur.id); cur = g.locks.find(x => x.id === cur.requires); }
+  });
+  const finals = g.locks.filter(l => l.final);
+  if (g.locks.length && !finals.length) { g.locks[g.locks.length - 1].final = true; fixes.push(`No lock was marked as the way out, so “${g.locks[g.locks.length - 1].name}” (the last lock) is now the way out.`); }
+  if (finals.length > 1) { finals.slice(0, -1).forEach(l => l.final = false); fixes.push(`More than one lock was marked as the way out, so only “${finals[finals.length - 1].name}” is now.`); }
+
+  // ---- Scenes and hotspots ----
+  let scenesIn = arr(pick(root, 'scenes', 'rooms'));
+  if (!scenesIn.length && Array.isArray(root.hotspots)) scenesIn = [{ name: 'Scene 1', hotspots: root.hotspots }];
+  const sceneMap = new Map(), doors = [];
+  const HS = { clue: 'clue', text: 'clue', popup: 'clue', info: 'clue', note: 'clue', video: 'clue',
+    item: 'item', pickup: 'item', pickupitem: 'item', object: 'item', collectible: 'item',
+    door: 'scene', scene: 'scene', goto: 'scene', gotoscene: 'scene', exit: 'scene', link: 'scene', portal: 'scene' };
+
+  scenesIn.forEach((S, si) => {
+    if (!S || typeof S !== 'object') return;
+    const sc = { id: uid(), name: str(pick(S, 'name', 'title')) || 'Scene ' + (si + 1), img: '', w: 16, h: 9, hotspots: [] };
+    sceneMap.set(key(str(pick(S, 'id')) || 'scene-' + (si + 1)), sc.id); if (!sceneMap.has(key(sc.name))) sceneMap.set(key(sc.name), sc.id);
+    let slot = 0;
+    arr(pick(S, 'hotspots', 'objects', 'clues', 'items')).forEach((H, hi) => {
+      if (!H || typeof H !== 'object') return;
+      const goes = pick(H, 'goesTo', 'target', 'leadsTo', 'to', 'scene');
+      let type = HS[key(pick(H, 'type', 'kind'))] || (goes ? 'scene' : 'clue');
+      const label = str(pick(H, 'name', 'label', 'title'));
+      const hs = { id: uid(), x: 0, y: 0, w: 14, h: 14, label, type, text: type === 'scene' ? '' : str(pick(H, 'text', 'clue', 'clueText', 'description', 'content')),
+        img: '', video: '', target: '', requires: '', where: str(pick(H, 'where', 'location', 'placement')), unplaced: true };
+      const vid = str(pick(H, 'video', 'youtube', 'videoUrl', 'youtubeUrl'));
+      if (vid && type === 'clue') { if (ytId(vid)) hs.video = vid; else fixes.push(`“${label || 'A hotspot'}” had a video link that isn’t YouTube, so it was left out.`); }
+      // Use a position only if the AI gave a sensible one (percent of the picture); it still needs checking
+      const P = pick(H, 'position', 'box', 'rect') || H;
+      const nums = ['x', 'y', ['w', 'width'], ['h', 'height']].map(k => Number(Array.isArray(k) ? (P[k[0]] ?? P[k[1]]) : P[k]));
+      if (nums.every(n => isFinite(n)) && nums[2] > 0 && nums[3] > 0 && nums[0] >= 0 && nums[1] >= 0 && nums[0] + nums[2] <= 100 && nums[1] + nums[3] <= 100) {
+        [hs.x, hs.y, hs.w, hs.h] = nums.map(r2);
+      } else {   // a tidy row of boxes across the picture, to drag into place
+        hs.w = 18; hs.x = 3 + (slot % 4) * 24; hs.y = Math.min(8 + Math.floor(slot / 4) * 22, 84); slot++;
+      }
+      hs.requires = findLock(pick(H, 'hiddenUntil', 'requires', 'showsAfter', 'after', 'unlockedBy'), `“${label || 'A hotspot'}”`);
+      if (type === 'scene') doors.push([hs, goes, sc]);
+      sc.hotspots.push(hs);
+    });
+    g.scenes.push(sc);
+  });
+  doors.forEach(([hs, goes, sc]) => {
+    const t = sceneMap.get(key(goes));
+    if (!t) { fixes.push(`The door “${hs.label || 'door'}” in “${sc.name}” went to “${str(goes) || 'nowhere'}”, which isn’t one of the scenes. Choose where it goes on the Hotspot tab.`); return; }
+    if (t === sc.id) { fixes.push(`The door “${hs.label || 'door'}” in “${sc.name}” led to its own scene. Choose where it goes on the Hotspot tab.`); return; }
+    hs.target = t;
+  });
+
+  if (!g.scenes.length && !g.locks.length) throw new Error('I couldn’t find any scenes or locks in that JSON. Make sure you used the prompt from “Copy the AI prompt.”');
+  if (!g.scenes.length) todo.push('Add a scene: the AI didn’t include any.');
+
+  // The to-do list, in the order a teacher works
+  const pics = g.scenes.map(s => `Upload the picture for “${s.name}”${s.hotspots.length ? `, then drag its ${s.hotspots.length} hotspot${s.hotspots.length === 1 ? '' : 's'} into place` : ''}.`);
+  todo.unshift(...pics);
+  todo.push('Check the AI’s answer key, then play the whole game in Preview.');
+  return { game: g, todo, fixes };
+}
+
+function openImport() {
+  const hasWork = game.scenes.length || game.locks.length;
+  const ov = openModal(`
+    <div class="modal-head"><h2>Import from AI</h2>${closeBtn}</div>
+    <p class="muted" style="margin:0 0 12px;line-height:1.5">1. Click <strong>Copy the AI prompt</strong>, paste it into your AI, and fill in the details about your game.<br>
+      2. Paste the AI’s whole reply below. Everything around the JSON block is ignored.</p>
+    <textarea id="imp-text" class="import-text" spellcheck="false" placeholder="Paste the AI’s reply here"></textarea>
+    <div class="import-row">
+      <button class="btn btn-sm" id="imp-prompt"><i data-lucide="clipboard-copy"></i>Copy the AI prompt</button>
+      <button class="btn btn-sm" id="imp-file"><i data-lucide="file-json"></i>Choose a .json file</button>
+      <span class="grow"></span>
+      <button class="btn btn-primary" id="imp-go"><i data-lucide="sparkles"></i>Import</button>
+    </div>
+    ${hasWork ? '<p class="muted small" style="margin:12px 0 0">Importing replaces the escape room that’s open now. Use Save project first if you want to keep it.</p>' : ''}
+    <div id="imp-err" class="import-err" hidden></div>`);
+  ov.querySelector('.modal-box').style.width = 'min(760px, 100%)';
+  const ta = ov.querySelector('#imp-text'), err = ov.querySelector('#imp-err');
+  setTimeout(() => ta.focus(), 0);
+
+  ov.querySelector('#imp-prompt').onclick = async e => {
+    const b = e.currentTarget;
+    if (await copyText(AI_PROMPT)) { b.innerHTML = '<i data-lucide="check"></i>Prompt copied'; icons(); }
+    else showPrompt();
+  };
+  ov.querySelector('#imp-file').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
+  ov.querySelector('#imp-go').onclick = () => run(ta.value);
+  $('#importFile').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const fr = new FileReader(); fr.onload = () => { ta.value = fr.result; run(fr.result); }; fr.readAsText(f);
+  };
+
+  function run(text) {
+    let obj;
+    try { obj = parseLooseJSON(text); } catch (x) { err.hidden = false; err.textContent = x.message; return; }
+    // A full project file saved from this builder: open it as-is
+    const isProject = obj && Array.isArray(obj.scenes) && Array.isArray(obj.locks) && (obj.salt || obj.scenes.some(s => s && typeof s.img === 'string' && s.img.startsWith('data:')));
+    let result;
+    if (!isProject) { try { result = convertAIGame(obj); } catch (x) { err.hidden = false; err.textContent = x.message; return; } }
+    const apply = () => {
+      try {
+        if (isProject) { loadGame(obj); save(); toast('Project opened.'); closeModal(); return; }
+        game = result.game; curSceneId = game.scenes[0]?.id || null; selHsId = null;
+        save(); renderAll(); showTab('hotspot'); showImportReport(result);
+      } catch (x) { toast(x.message); }
+    };
+    if (hasWork) askConfirm('Replace the escape room that’s open?', 'The imported game replaces everything in the builder now. Anything not saved to a project file will be lost.', 'Replace and import').then(ok => { if (ok) apply(); });
+    else apply();
+  }
+}
+
+function showImportReport({ game: g, todo, fixes }) {
+  const hs = g.scenes.reduce((n, s) => n + s.hotspots.length, 0);
+  openModal(`
+    <div class="modal-head"><h2>Imported${g.title ? ` “${esc(g.title)}”` : ''}</h2>${closeBtn}</div>
+    <dl class="stat-row">
+      <div><dt>Scenes</dt><dd>${g.scenes.length}</dd></div>
+      <div><dt>Hotspots</dt><dd>${hs}</dd></div>
+      <div><dt>Locks</dt><dd>${g.locks.length}</dd></div>
+    </dl>
+    <p class="label-caps">Your to-do list</p>
+    <ul class="notes">${todo.map(t => `<li class="todo">${esc(t)}</li>`).join('')}</ul>
+    ${fixes.length ? `<p class="label-caps">Fixed while importing</p><ul class="notes">${fixes.map(t => `<li class="warn">${esc(t)}</li>`).join('')}</ul>` : ''}
+    <p class="muted small" style="line-height:1.5">Red dashed boxes are hotspots that still need placing. Click one to see where it goes, then drag it onto that object. Use Preview to play-test before you export.</p>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" data-close>Start building</button></div>`);
+}
+
+// If copying is blocked, show the prompt so it can be selected and copied by hand
+function showPrompt() {
+  const ov = openModal(`
+    <div class="modal-head"><h2>The AI prompt</h2>${closeBtn}</div>
+    <p class="muted small" style="margin:0 0 10px">Copying was blocked here. Click in the box, press Ctrl+A, then Ctrl+C.</p>
+    <textarea class="prompt-box" readonly>${esc(AI_PROMPT)}</textarea>`);
+  ov.querySelector('.modal-box').style.width = 'min(820px, 100%)';
+  const b = ov.querySelector('.prompt-box'); b.focus(); b.select();
+}
+
+$('#importBtn').onclick = openImport;
+
 $('#saveBtn').onclick = () => { download(slug() + '.escaperoom.json', JSON.stringify(game), 'application/json'); toast('Project file saved to your Downloads.'); };
 $('#openBtn').onclick = () => { $('#openFile').value = ''; $('#openFile').click(); };
 $('#openFile').onchange = e => {
@@ -1464,6 +1882,7 @@ $('#helpBtn').onclick = () => openModal(`
     <li><strong>Tell the story.</strong> Open the Game tab and write the <strong>Start screen message</strong>. Players read it before they click Start, so use it to set the scene: who they are, where they are, why they need to escape, and any instructions (for example, “Work with your group. Click objects in the room to find clues.”). Press Enter to start a new paragraph. The win screen title and message can wrap up the story too.</li>
     <li><strong>Make players go in order</strong> (optional). Set a hotspot or lock to show up only after another lock is opened.</li>
     <li><strong>Preview</strong> to play it yourself. To test something deep in the game, use the bar at the top of the Preview window: pick which scene to start in and tick the locks that should already be open, and the preview jumps straight there. (Ticking a lock also ticks the locks before it.) This only affects your preview; students always start from the beginning. Then <strong>Export for Google Sites</strong> and paste the code into an Embed box.</li>
+    <li><strong>Let an AI do the typing</strong> (optional). Click <strong>Import from AI</strong>, then <strong>Copy the AI prompt</strong> and paste it into an AI chat with the details of your game filled in. Paste the AI’s whole reply back into the Import window. You get every scene, hotspot, lock, answer, hint and message at once, plus a to-do list. You still upload each scene’s picture and drag the red dashed hotspots onto their objects (each one tells you where it goes). Check the AI’s answer key before students play.</li>
     <li><strong>Save project</strong> to get a file you can reopen and edit later with Open. Your work also autosaves in this browser, but big projects may be too large for that.</li>
   </ol>
   <p class="muted small">Hotspot positions are stored as percentages, so they stay on target on Chromebooks, laptops and big screens.</p>`);
