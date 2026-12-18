@@ -61,6 +61,31 @@ You don't have to replay the whole game to test a later puzzle. At the top of th
 
 Your choices are remembered until you close the builder, so you can edit a clue, open Preview again, and land in the same spot. Test mode only affects your preview. The exported game always starts from the beginning.
 
+## Let an AI write the game (Import from AI)
+
+An AI chat can write the whole game for you: story, clues, items, doors, locks, answers, hints and the puzzle order.
+
+1. In the builder, click **Import from AI**, then **Copy the AI prompt**. The same prompt is in [`AI_Prompt.md`](AI_Prompt.md).
+2. Paste it into any AI chat (ChatGPT, Gemini, Claude, Copilot), fill in the **ABOUT MY GAME** section, and send it.
+3. The AI replies with build notes (story, picture ideas, answer key) and ends with a JSON block.
+4. Copy the AI's **whole reply**, paste it into the Import window, and click **Import**. You can also choose a saved `.json` file.
+5. Work through the to-do list the builder shows you:
+   - **Upload each scene's picture.** Scenes waiting for one are marked *Needs picture*.
+   - **Place the hotspots.** Imported hotspots appear as red dashed boxes. Click one to see where it goes (for example, "hook by the window"), then drag it onto that object and resize it. Moving a box marks it as placed. If it's already in the right spot, click **It's in the right spot**.
+   - **Check the AI's answer key**, then play the whole game in **Preview**.
+
+**What the importer handles for you**
+- It ignores everything around the JSON, so you can paste the whole reply.
+- It repairs common AI slips: code fences, comments, trailing commas, curly quotes and line breaks inside text.
+- It fixes or flags problems and lists every change it made: a lock or door that points to something that doesn't exist, locks that wait on each other in a loop, a missing or extra "way out" lock, letters in a number answer, arrow or color answers that use words the builder doesn't know, and video links that aren't YouTube.
+- If the reply was cut off, it says so and tells you what to ask the AI.
+
+**Limits**
+- Pictures can't come from the AI, so you upload one per scene. Close-up clue pictures are added on the Hotspot tab.
+- The AI can't see your picture, so you place each hotspot yourself.
+- Importing replaces the escape room that's open. Save project first if you want to keep it.
+- The export check won't let you export until the start scene has a picture, and it warns you about hotspots that still need placing.
+
 ### Keyboard shortcuts (builder)
 
 | Key | Action |
@@ -106,4 +131,5 @@ You can also click **Download .html file** to get a standalone game file that ca
 | File | What it is |
 | --- | --- |
 | `Escape_Room_Builder.html` | The builder (and the player it exports) |
+| `AI_Prompt.md` | The prompt to give an AI so it writes a game you can import |
 | `README.md` | This file |
